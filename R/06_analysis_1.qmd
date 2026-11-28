@@ -19,19 +19,17 @@ data_dir <- here("data")
 ```
 
 ```{r}
+#| message: false
 protein_df <- read_csv(str_c(data_dir, "/04_protein_data_aug.csv"))
 
 donor_df <- read_csv(str_c(data_dir, "/04_donor_metadata_aug.csv"))
-View(donor_df)
-
 ```
 
 ```{r}
 color_vector <- c("AD_noTBI"   = "#FDB863", 
                   "AD_TBI"     = "#E66100",  
                   "noAD_noTBI" = "#92C5DE",  
-                  "noAD_TBI"   = "#2166AC")  
-
+                  "noAD_TBI"   = "#2166AC")
 ```
 
 ## 1) Age Distribution
@@ -39,12 +37,13 @@ color_vector <- c("AD_noTBI"   = "#FDB863",
 Violin plot of age distributions in the 4 groups
 
 ```{r}
-#| fig-width: 5
-#| fig-height: 2
+#| fig-width: 8
+#| fig-height: 6
+
 donor_df |>
   ggplot(aes(x = group_label, y = age, fill = group_label)) +
   geom_violin(alpha = 0.5) +
-  geom_boxplot(width = 0.15, outliers = FALSE) +
+  geom_boxplot(width = 0.15, outliers = TRUE) +
   scale_fill_manual(values = color_vector,
                     labels = c("AD_noTBI"   = "AD without TBI",
                                "AD_TBI"     = "AD with TBI",
@@ -67,8 +66,9 @@ donor_df |>
 Bar plot of sex counts in the 4 groups
 
 ```{r}
-#| fig-width: 5
-#| fig-height: 2
+#| fig-width: 8
+#| fig-height: 6
+
 donor_df |>
   ggplot(aes(x = sex, fill = group_label)) +
   geom_bar(position = position_dodge(width = 0.9)) +
@@ -202,7 +202,11 @@ long_protein_df |>
   drop_na(concentration) |>
   ggplot(aes(x = group_label, y = concentration, fill = group_label)) +
   geom_boxplot(outliers = F) +
-  scale_fill_manual(values = color_vector) +
+  scale_fill_manual(values = color_vector,
+                    labels = c("AD_noTBI"   = "AD without TBI",
+                               "AD_TBI"     = "AD with TBI",
+                               "noAD_noTBI" = "No AD without TBI",
+                               "noAD_TBI"   = "No AD with TBI")) +
   facet_wrap(~ protein, nrow = 4, scales = "free_y") +
   stat_pvalue_manual(p_vals_hip_pos, label = "label", tip.length = 0.01,
                      inherit.aes = FALSE) +
@@ -307,7 +311,11 @@ long_protein_df |>
   drop_na(concentration) |>
   ggplot(aes(y = concentration, fill = group_label)) +
   geom_boxplot(outliers = F) +
-  scale_fill_manual(values = color_vector) +
+  scale_fill_manual(values = color_vector,
+                    labels = c("AD_noTBI"   = "AD without TBI",
+                               "AD_TBI"     = "AD with TBI",
+                               "noAD_noTBI" = "No AD without TBI",
+                               "noAD_TBI"   = "No AD with TBI")) +
   facet_wrap(~ protein, nrow = 4, scales = "free_y") +
   stat_pvalue_manual(p_vals_fwm_pos, label = "label", tip.length = 0.01,
                      inherit.aes = FALSE) +
