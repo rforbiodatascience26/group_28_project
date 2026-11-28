@@ -22,4 +22,20 @@ rnaseq_df <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"),
                       lazy = TRUE)
 ```
 
-## RNA-Seq data - exploratory:
+## RNA-Seq data - exploratory
+
+```{r}
+
+```
+
+## RNA-Seq data - analysis 1
+
+```{r}
+
+```
+
+## RNA-Seq data - analysis 2
+
+```{r}
+
+```
