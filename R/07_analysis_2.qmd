@@ -10,6 +10,7 @@ editor: visual
 library("here")
 library("tidyverse")
 library("broom")
+library("ggrepel")
 ```
 
 ## Data Loading
@@ -64,13 +65,13 @@ rnaseq_df <- rnaseq_df |>
 ```
 
 ### Pivot
+
 ```{r}
 long_rnaseq_df <- rnaseq_df |>
   
   # Transform donor_id into a non-numeric variable to avoid adding them to the pivoting
   mutate(donor_id = as.character(donor_id)) |>
 
-  # Transform gene columns into rows
   pivot_longer(cols = where(is.numeric),
                names_to = "gene",
                values_to = "expr_level")
