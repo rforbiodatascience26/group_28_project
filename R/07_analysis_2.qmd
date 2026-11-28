@@ -7,8 +7,10 @@ editor: visual
 ## Library Loading
 
 ```{r}
+#| message: false
 library("here")
 library("tidyverse")
+library("patchwork")
 ```
 
 ## Data Loading
@@ -19,10 +21,56 @@ data_dir <- here("data")
 
 ```{r}
 #| message: false
-rnaseq_df <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"), 
+
+old_rnaseq_df <- read_csv(str_c(data_dir, "/03_rnaseq_data_clean.csv.gz"), 
+                          lazy = TRUE)
+
+rnaseq_df_hip <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_hip_aug.csv.gz"), 
                       lazy = TRUE)
 
+rnaseq_df_fwm <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_fwm_aug.csv.gz"), 
+                          lazy = TRUE)
+
 donor_df <- read_csv(file = str_c(data_dir, "/04_donor_metadata_aug.csv"))
+```
+
+## RNA-Seq data - filtering
+
+```{r}
+#| eval: false
+p1 <-
+old_rnaseq_df |>
+  mutate(donor_id = as.character(donor_id)) |>
+  filter(structure_acronym == "HIP") |>
+  select(where(is.numeric)) |>
+  colMeans(na.rm = TRUE) |>
+  as_tibble() |>
+  rename(mean = value) |>
+  ggplot(aes(x=log10(mean+0.01))) +
+  geom_histogram(bins = 100) +
+  geom_vline(xintercept = -1, colour = "red") +
+  theme_bw()
+```
+
+```{r}
+#| eval: false
+p2 <- 
+old_rnaseq_df |>
+  mutate(donor_id = as.character(donor_id)) |>
+  filter(structure_acronym == "FWM") |>
+  select(where(is.numeric)) |>
+  colMeans(na.rm = TRUE) |>
+  as_tibble() |>
+  rename(mean = value) |>
+  ggplot(aes(x=log10(mean+0.01))) +
+  geom_histogram(bins = 100) +
+  geom_vline(xintercept = -1, colour = "red") +
+  theme_bw()
+```
+
+```{r}
+#| eval: false
+p1 + p2
 ```
 
 ## RNA-Seq data - exploratory
@@ -39,6 +87,8 @@ donor_df <- read_csv(file = str_c(data_dir, "/04_donor_metadata_aug.csv"))
 
 ## RNA-Seq data - analysis 2
 
+IGNORE FOR NOW
+
 ```{r}
 rnaseq_df <- 
 rnaseq_df |>
@@ -50,6 +100,8 @@ library("glmnet")
 ```
 
 ```{r}
+
+colnames(rnaseq_df)
 x <- 
 rnaseq_df |>
   filter(group_label %in% c("AD_noTBI", "noAD_noTBI") & 
