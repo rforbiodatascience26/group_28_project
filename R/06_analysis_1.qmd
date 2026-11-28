@@ -22,14 +22,16 @@ data_dir <- here("data")
 protein_df <- read_csv(str_c(data_dir, "/04_protein_data_aug.csv"))
 
 donor_df <- read_csv(str_c(data_dir, "/04_donor_metadata_aug.csv"))
+View(donor_df)
 
 ```
 
 ```{r}
-color_vector <- c("AD_noTBI" = "blue",
-                  "AD_TBI" = "red",
-                  "noAD_noTBI" = "green",
-                  "noAD_TBI" = "yellow")
+color_vector <- c("AD_noTBI"   = "#FDB863", 
+                  "AD_TBI"     = "#E66100",  
+                  "noAD_noTBI" = "#92C5DE",  
+                  "noAD_TBI"   = "#2166AC")  
+
 ```
 
 ## 1) Age Distribution
@@ -37,7 +39,27 @@ color_vector <- c("AD_noTBI" = "blue",
 Violin plot of age distributions in the 4 groups
 
 ```{r}
-
+#| fig-width: 5
+#| fig-height: 2
+donor_df |>
+  ggplot(aes(x = group_label, y = age, fill = group_label)) +
+  geom_violin(alpha = 0.5) +
+  geom_boxplot(width = 0.15, outliers = FALSE) +
+  scale_fill_manual(values = color_vector,
+                    labels = c("AD_noTBI"   = "AD without TBI",
+                               "AD_TBI"     = "AD with TBI",
+                               "noAD_noTBI" = "No AD without TBI",
+                               "noAD_TBI"   = "No AD with TBI")) +
+  labs(title = "Age Distribution Across Groups",
+       x = "Group",
+       y = "Age (years)",
+       fill = "Group") +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold", size = 22),
+        axis.title = element_text(size = 14),
+        axis.text = element_text(size = 12),
+        legend.title = element_text(size = 12),
+        legend.text = element_text(size = 11))
 ```
 
 ## 2) Sex Counts
@@ -45,7 +67,34 @@ Violin plot of age distributions in the 4 groups
 Bar plot of sex counts in the 4 groups
 
 ```{r}
-
+#| fig-width: 5
+#| fig-height: 2
+donor_df |>
+  ggplot(aes(x = sex, fill = group_label)) +
+  geom_bar(position = position_dodge(width = 0.9)) +
+  geom_text(stat = "count",
+            aes(label = after_stat(count)),
+            position = position_dodge(width = 0.9),
+            vjust = -0.5, size = 5) +
+  scale_fill_manual(values = color_vector, 
+                      labels = c("AD_noTBI"   = "AD without TBI",
+             "AD_TBI"     = "AD with TBI",
+             "noAD_noTBI" = "No AD without TBI",
+             "noAD_TBI"   = "No AD with TBI")) +
+  scale_y_continuous(limits = c(0, 20),
+                   breaks = seq(0, 20, by = 5),
+                   expand = expansion(mult = c(0, 0.05))) +
+  labs(title = "Sex Distribution Across Groups",
+       x = "Sex",
+       y = "Number of donors",
+       fill = "Group") +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold", size = 22),
+        plot.caption = element_text(size = 11, hjust = 0, vjust = 0),
+        axis.title = element_text(size = 14),
+        axis.text = element_text(size = 12),
+        legend.title = element_text(size = 12),
+        legend.text = element_text(size = 11))
 ```
 
 ## 3) Protein Quantification
