@@ -102,7 +102,7 @@ b\) Drop superfluous cols and filter for structure and donors
 ```{r}
 protein_clean_df <- protein_df |>
   select(-c(donor_name, structure_id), -starts_with("IHC")) |>
-  filter(structure_acronym %in% c("HIP", "FWM")) |>
+  filter(structure_acronym %in% c("HIP", "FWM")) |> # in order to simplify we will only take into account hippocampus and frontal white matter because AD starts in the HIP and FWM.
   filter(donor_id %in% (donor_metadata |> 
                           pull(donor_id))
          )
