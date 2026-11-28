@@ -24,10 +24,9 @@ raw_dir <- here("data/_raw")
 a\) Read metadata and handle NA strings
 
 ```{r}
-donor_metadata <- read_csv(str_c(raw_dir,"/donor_metadata.csv"),
-  header = TRUE,
-  stringsAsFactors = FALSE,
-  na.strings = c("NA", "N/A", "", "Unknown or N/A" ))
+#| message: false
+donor_metadata <- read_csv(str_c(raw_dir,"/donor_metadata.csv"), 
+                           na = c("NA", "N/A", "", "Unknown or N/A" ))
 ```
 
 b\) mutate age col
@@ -190,8 +189,10 @@ names_map <- genes_df |>
   # we must remove NAs to avoid missing names
   mutate(gene_symbol = make.unique(gene_symbol, sep = "_")) |>
   # we should handle possible collisions (symbol:id being 1:N)
+  mutate(gene_id = as.character(gene_id)) |>
   pull(gene_id, name = gene_symbol)
   # we pull as a named vector
+
 
 rnaseq_df <- rnaseq_df |>
   rename(any_of(names_map))
@@ -223,11 +224,65 @@ rnaseq_df <- rnaseq_df |>
       select(donor_id, structure_acronym),
     by = join_by(donor_id, structure_acronym)
   )
-
 ```
 
 h\) Save cleaned df
 
 ```{r}
 write_csv(rnaseq_df, str_c(data_dir, "/03_rnaseq_data_clean.csv.gz"))
+```
+
+i\) Removing lowly expressed genes. Check plots in 07_analysis_2.qmd for threshold selection
+
+```{r}
+threshold <- 10^-1
+# threshold selected by looking at the plot
+
+genes_to_remove <- rnaseq_df |>
+  select(-donor_id) |>
+  nest(.by = structure_acronym) |>
+  mutate(exclude = map(data, 
+                     ~ {
+                       means <- colMeans(.x, na.rm = FALSE)
+                       # colMeans is used to speed up the computation
+                       which(means <= threshold) |>
+                         names()
+                       })
+         ) |>
+  select(-data)
+  # exclude is a vector of genes to exclude
+```
+
+Given that the two regions might yield different results, the two are split into distinct files
+
+```{r}
+rnaseq_df_hip <- rnaseq_df |>
+  filter(structure_acronym == "HIP") |>
+  select(-any_of(genes_to_remove |>
+                  filter(structure_acronym == "HIP") |>
+                  pull(exclude) |>
+                  pluck(1)
+                )
+         )
+```
+
+```{r}
+rnaseq_df_fwm <- rnaseq_df |>
+  filter(structure_acronym == "FWM") |>
+  select(-any_of(genes_to_remove |>
+                  filter(structure_acronym == "FWM") |>
+                  pull(exclude) |>
+                  pluck(1)
+  )
+  )
+```
+
+j\) Saving the results
+
+```{r}
+write_csv(rnaseq_df_hip, str_c(data_dir, "/03_rnaseq_data_hip_clean.csv.gz"))
+```
+
+```{r}
+write_csv(rnaseq_df_hip, str_c(data_dir, "/03_rnaseq_data_fwm_clean.csv.gz"))
 ```
