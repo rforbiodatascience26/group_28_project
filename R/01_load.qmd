@@ -99,9 +99,7 @@ if (!file.exists(final_rnaseq_file)){
 }
 ```
 
-
-
-## RNA-seq metadata 
+## RNA-seq metadata
 
 ###(Roke)
 
@@ -119,7 +117,3 @@ if (!file.exists(rna_metadata_file)){
             file = rna_metadata_file)
 }
 ```
-
-
-
-

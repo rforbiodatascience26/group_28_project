@@ -17,6 +17,7 @@ library("tidyverse")
 donor_metadata <- read_csv(here("data/_raw/donor_metadata.csv"))
 glimpse(donor_metadata)
 ```
+
 ```{r}
 donor_metadata |>
   count(sex, sort = TRUE)
@@ -27,9 +28,7 @@ donor_metadata |>
   count(age, sort = TRUE)
 ```
 
-
 ## Exploring Protein Data
-
 
 ```{r}
 prot_data <- read_csv(here("data/_raw/prot_data.csv"))
@@ -49,13 +48,10 @@ prot_data |>
   )
 ```
 
-
 ```{r}
 prot_data |>
   summary()
 ```
-
-
 
 ## Exploring RNA-Seq Data
 
@@ -86,7 +82,6 @@ fpkm_t <- fpkm_normalized |>
   )
 ```
 
-
 ```{r}
 rnaseq_data <- read_csv(here("data/_raw/fpkm_table_normalized.csv.gz"))
 
@@ -116,8 +111,6 @@ rnaseq_data |>
   )
 ```
 
-
-
 ## Exploring RNA-Seq Metadata
 
 ```{r}
@@ -125,17 +118,8 @@ rnaseq_metadata <- read_csv(here("data/_raw/rna_metadata.csv"))
 
 dim(rnaseq_metadata)
 ```
+
 ```{r}
 glimpse(rnaseq_metadata)
 
 ```
-
-
-
-
-
-
-
-
-
-
