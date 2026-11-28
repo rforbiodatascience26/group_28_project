@@ -364,6 +364,7 @@ long_protein_ratios_df <- protein_df |>
 ```
 
 ### P-values
+
 ```{r}
 p_vals_hip_ratios <-
 long_protein_ratios_df |>
@@ -389,7 +390,6 @@ long_protein_ratios_df |>
   mutate(p_adj = p.adjust(p.value, method = "BH"),
          .by = comp_name)
 ```
-
 
 ```{r}
 p_vals_hip_ratios |>
@@ -424,17 +424,16 @@ long_protein_ratios_df |>
         axis.title.y = element_text(size = 14),
         axis.text.y = element_text(size = 10))
 ```
-The figure shows the ratios of A$\beta$42 over A$\beta$40 and phosphorylated tau over total tau (pTau/tau), both associated with Alzheimer's disease pathology. Abnormal tau phosphorylation is associated with the formation of neurofibrillary tangles, while A$\beta$42 is particularly prone to aggregation and amyloid plaque formation.
+
+The figure shows the ratios of A\$\beta$42 over A$\beta$40 and phosphorylated tau over total tau (pTau/tau), both associated with Alzheimer's disease pathology. Abnormal tau phosphorylation is associated with the formation of neurofibrillary tangles, while A$\beta\$42 is particularly prone to aggregation and amyloid plaque formation.
 
 The measurements come from the hippocampus, one of the first brain regions to undergo neurodegeneration in AD.
 
-As expected, AD samples tend to present higher values for both ratios. However, no statistically significant differences were found for the A$\beta$42/A$\beta$40 ratio.
+As expected, AD samples tend to present higher values for both ratios. However, no statistically significant differences were found for the A\$\beta$42/A$\beta\$40 ratio.
 
 Regarding the pTau/tau ratio, a significant difference was found between AD and non-AD individuals with TBI (adjusted p-value = 0.0052). Interestingly, within the AD groups, individuals with TBI also presented higher ratios than those without TBI, although this difference did not remain significant after multiple-testing correction (p-value = 0.0275, adjusted p-value = 0.0551).
 
 These results suggest a possible association between TBI and increased relative tau phosphorylation in individuals with AD. However, further analysis would be required to establish whether there is an interaction between AD and TBI.
-
-
 
 ### For the FWM
 
@@ -469,8 +468,6 @@ p_vals_fwm_ratios |>
   filter(p.value < 0.05)
 ```
 
-
-
 ```{r}
 #| fig-width: 12
 #| fig-height: 9
@@ -500,13 +497,8 @@ long_protein_ratios_df |>
 
 Unlike in the hippocampus, no statistically significant differences were found for either ratio in the frontal white matter, even before multiple-testing correction.
 
-Judging by the trends alone, the A$\beta$42/A$\beta$40 ratio tends to be higher in AD individuals than in their respective non-AD groups. Interestingly, individuals with TBI also tend to present lower ratios, regardless of AD status. However, there is considerable variability within each group.
+Judging by the trends alone, the A\$\beta$42/A$\beta\$40 ratio tends to be higher in AD individuals than in their respective non-AD groups. Interestingly, individuals with TBI also tend to present lower ratios, regardless of AD status. However, there is considerable variability within each group.
 
 Regarding the pTau/tau ratio, the distributions are relatively similar across the four groups, with no clear association with either AD or TBI.
 
 The absence of significant differences in pTau/tau, in contrast to the hippocampal results, could be related to regional differences in Alzheimer's pathology, since the hippocampus is affected earlier in disease progression. However, further analysis would be required to establish whether these regional differences are statistically significant.
-
-
-
-
-

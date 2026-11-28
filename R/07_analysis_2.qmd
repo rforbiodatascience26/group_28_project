@@ -9,6 +9,7 @@ editor: visual
 ```{r}
 library("here")
 library("tidyverse")
+library("broom")
 ```
 
 ## Data Loading
@@ -24,14 +25,191 @@ rnaseq_df <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"),
 
 ## RNA-Seq data - exploratory
 
-```{r}
-
-```
-
 ## RNA-Seq data - analysis 1
 
 ```{r}
+head(rnaseq_df[,1:10])
+```
 
+### Comparisons to make
+
+```{r}
+comps_df <- data.frame(name = c("AD_noTBI_vs_AD_TBI",
+                                "noAD_noTBI_vs_noAD_TBI",
+                                "noAD_TBI_vs_AD_TBI",
+                                "noAD_noTBI_vs_AD_noTBI"),
+                       
+                       group1 = c("AD_noTBI", "noAD_noTBI",
+                                  "noAD_TBI", "noAD_noTBI"),
+                       
+                       group2 = c("AD_TBI", "noAD_TBI",
+                                  "AD_TBI", "AD_noTBI")
+                       )
+
+
+```
+
+
+### Reduce the data to run faster and test
+```{r}
+# We start by only doing certain comparisons
+comps_df <- comps_df |>
+  filter(name == "noAD_TBI_vs_AD_TBI")
+
+rnaseq_df <- rnaseq_df |>
+  # Only work with a few genes to test
+  select(1:100) 
+  
+
+```
+
+### Pivot
+```{r}
+long_rnaseq_df <- rnaseq_df |>
+  
+  # Transform donor_id into a non-numeric variable to avoid adding them to the pivoting
+  mutate(donor_id = as.character(donor_id)) |>
+
+  # Transform gene columns into rows
+  pivot_longer(cols = where(is.numeric),
+               names_to = "gene",
+               values_to = "expr_level")
+```
+
+
+### Fit linear models
+
+```{r}
+gene_results_hip <- long_rnaseq_df |>
+
+  # Select the hippocampus
+  filter(structure_acronym == "HIP") |>
+
+  # Create an independent dataframe for each gene
+  nest(.by = gene) |>
+
+  mutate(results =
+
+    # Iterate over each gene
+    map(.x = data,
+        .f = \(df)
+
+          # Iterate over each selected comparison
+          pmap(.l = comps_df,
+               \(name, group1, group2) {
+
+                 df |>
+
+                   # Retain only the two groups being compared
+                   filter(group_label %in% c(group1, group2)) |>
+
+                   # Set group1 as the reference group
+                   mutate(group_label = factor(group_label,
+                          levels = c(group1, group2))) |>
+
+                   # Fit the linear model
+                   lm(expr_level ~ group_label, data = _) |>
+
+                   # Extract the coefficients and p-values
+                   tidy() |>
+
+                   # Remove the intercept, keeping the group effect
+                   filter(term != "(Intercept)") |>
+
+                   # Store the name of the comparison
+                   mutate(comp_name = name)
+               }) |>
+
+          # Combine the results of the comparisons
+          list_rbind()
+    )
+  ) |>
+
+  # Extract the results of all genes
+  select(gene, results) |>
+  unnest(results) |>
+
+  # Correct for multiple testing across genes
+  # independently for each group comparison
+  mutate(p_adj = p.adjust(p.value, method = "BH"),
+         .by = comp_name)
+```
+
+
+### Inspect significant values
+```{r}
+significant_genes_hip <- gene_results_hip |>
+
+  # Retain genes surviving multiple-testing correction
+  filter(p_adj < 0.05) |>
+
+  # Sort by statistical significance
+  arrange(p_adj)
+
+significant_genes_hip
+```
+
+
+### Volcano plot
+```{r}
+volcano_hip <- gene_results_hip |>
+  mutate(
+    # Transform adjusted p-values for visualisation
+    significance = -log10(p_adj),
+
+    # Classify genes according to significance and direction
+    regulation = case_when(
+      p_adj < 0.05 & estimate > 0 ~ "Upregulated",
+      p_adj < 0.05 & estimate < 0 ~ "Downregulated",
+      TRUE ~ "Not significant"
+    )
+  )
+```
+
+```{r}
+#Select the top 10 statistically significant genes per comparison to label.
+top_genes_hip <- volcano_hip |>
+  filter(p_adj < 0.05) |>
+  slice_min(p_adj, n = 10, 
+            with_ties = FALSE, by = comp_name)
+```
+
+```{r}
+volcano_hip |>
+  ggplot(aes(x = estimate, y = significance,
+             color = regulation)) +
+
+  # Each point represents one gene
+  geom_point(alpha = 0.6, size = 1.5) +
+
+  # Statistical significance threshold
+  geom_hline(yintercept = -log10(0.05),
+             linetype = "dashed") +
+
+  # Reference line for no difference in expression
+  geom_vline(xintercept = 0,
+             linetype = "dashed") +
+
+  # Label the most significant genes
+  geom_text_repel(data = top_genes_hip,
+                  aes(label = gene),
+                  size = 3) +
+
+  scale_color_manual(values = c(
+    "Upregulated" = "#E66100",
+    "Downregulated" = "#2166AC",
+    "Not significant" = "grey"
+  )) +
+
+  # Generate one plot per comparison
+  facet_wrap(~ comp_name) +
+
+  labs(title = "Differential Gene Expression in the Hippocampus",
+       x = "Estimated difference in gene expression",
+       y = "-log10(adjusted p-value)",
+       color = "Regulation") +
+
+  theme_bw()
 ```
 
 ## RNA-Seq data - analysis 2
