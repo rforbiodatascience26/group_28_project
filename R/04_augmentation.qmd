@@ -17,21 +17,15 @@ Data paths:
 data_dir <- here("data")
 ```
 
-## Reaing the files
-
-## Augment donor metadata
-
-### Read file
+## Reading files
 
 ```{r}
-donor_metadata <- read.csv(str_c(data_dir,"/03_donor_metadata_clean.csv"))
+#| message: false
+donor_metadata <- read_csv(str_c(data_dir,"/03_donor_metadata_clean.csv"))
 
-protein_df <- read.csv(str_c(data_dir,"/03_protein_data_clean.csv"))
+protein_df <- read_csv(str_c(data_dir,"/03_protein_data_clean.csv"))
 
-rnaseq_df <- read.csv(str_c(data_dir,"/03_rnaseq_data_clean.csv.gz"))
-
-rna_metadata <- read.csv(str_c(data_dir,"/_raw/rna_metadata.csv"))
-
+rnaseq_df <- read_csv(str_c(data_dir,"/03_rnaseq_data_clean.csv.gz"), lazy=TRUE)
 ```
 
 ## Augment donor metadata
@@ -46,7 +40,6 @@ donor_metadata <- donor_metadata |>
     alzheimer=="no" & num_tbi_w_loc==0 ~ "noAD_noTBI",
     alzheimer=="no" & num_tbi_w_loc!=0 ~ "noAD_TBI",
   ))
-
 ```
 
 ## Augment protein data:
@@ -54,12 +47,13 @@ donor_metadata <- donor_metadata |>
 ### Add groups to protein_df
 
 ```{r}
-groups_lookup <- donor_metadata |>  #this lookup table allows to match each donor ID with its group
+groups_lookup <- donor_metadata |>  
+  #this lookup table allows to match each donor ID with its group
   select(donor_id, group_label) |>
   distinct()
 
 protein_df <- protein_df |>
-  left_join(groups_lookup, by = "donor_id")
+  inner_join(groups_lookup, by = "donor_id")
 ```
 
 ## Augment RNA-seq data:
@@ -68,7 +62,7 @@ protein_df <- protein_df |>
 
 ```{r}
 rnaseq_df <- rnaseq_df |>
-  left_join(groups_lookup, by = "donor_id") |>
+  inner_join(groups_lookup, by = "donor_id") |>
   relocate(group_label, .after = structure_acronym)
 ```
 
@@ -86,7 +80,6 @@ write_csv(x = protein_df,
 rna_file <- str_c(data_dir, "/04_rnaseq_data_aug.csv.gz")
 write_csv(x = rnaseq_df,
           file = rna_file)
-
 ```
 
 ## Next augmentation:

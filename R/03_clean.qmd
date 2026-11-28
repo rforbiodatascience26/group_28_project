@@ -24,7 +24,7 @@ raw_dir <- here("data/_raw")
 a\) Read metadata and handle NA strings
 
 ```{r}
-donor_metadata <- read.csv(str_c(raw_dir,"/donor_metadata.csv"),
+donor_metadata <- read_csv(str_c(raw_dir,"/donor_metadata.csv"),
   header = TRUE,
   stringsAsFactors = FALSE,
   na.strings = c("NA", "N/A", "", "Unknown or N/A" ))
