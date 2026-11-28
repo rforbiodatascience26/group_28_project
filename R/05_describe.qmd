@@ -6,6 +6,7 @@ format: html
 ## Library Loading
 
 ```{r}
+#| message: false
 library("here")
 library("tidyverse")
 ```
@@ -13,21 +14,20 @@ library("tidyverse")
 ## Data Loading
 
 ```{r}
+#| message: false
+
 # Define path to the data folder
 data_dir <- here("data")
-
-# Increase read_csv buffer size
-Sys.setenv("VROOM_CONNECTION_SIZE" = "5000000")
 
 # Load the three augmented datasets
 donor_df   <- read_csv(str_c(data_dir, "/04_donor_metadata_aug.csv"))
 protein_df <- read_csv(str_c(data_dir, "/04_protein_data_aug.csv"))
-rnaseq_df  <- read_csv(str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"))
+rnaseq_df  <- read_csv(str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"), lazy = TRUE)
 ```
 
 ## Data Description
 
-After cleaning and filtering in 03_clean , the three final datasets have the following dimensions:
+After cleaning and filtering in 03_clean, the three final datasets have the following dimensions:
 
 ```{r}
 # Summary table comparing total rows, columns, and unique donors across datasets
@@ -49,7 +49,8 @@ a\) Donor metadata
 # Count total donors per study group
 donor_counts <- donor_df |>
   count(group_label, name = "number_donors") |>
-  mutate(percentage_donors = round(100 * number_donors / sum(number_donors), 1))  # calculate percentage
+  mutate(percentage_donors = round(100 * number_donors / sum(number_donors), 1))
+  # calculate percentage
 
 # Final row with total count across all groups
 donor_counts |>
