@@ -18,8 +18,11 @@ data_dir <- here("data")
 ```
 
 ```{r}
+#| message: false
 rnaseq_df <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"), 
                       lazy = TRUE)
+
+donor_df <- read_csv(file = str_c(data_dir, "/04_donor_metadata_aug.csv"))
 ```
 
 ## RNA-Seq data - exploratory
@@ -37,5 +40,36 @@ rnaseq_df <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"),
 ## RNA-Seq data - analysis 2
 
 ```{r}
+rnaseq_df <- 
+rnaseq_df |>
+  inner_join(donor_df |> select(donor_id, sex),
+             by = join_by(donor_id)) |>
+  relocate(sex, .after = group_label)
 
+library("glmnet")
+```
+
+```{r}
+x <- 
+rnaseq_df |>
+  filter(group_label %in% c("AD_noTBI", "noAD_noTBI") & 
+           structure_acronym == "HIP") |>
+  select(-donor_id, -structure_acronym) |>
+  model.matrix(group_label ~ ., data = _)
+```
+
+```{r}
+y <- rnaseq_df |>
+  filter(group_label %in% c("AD_noTBI", "noAD_noTBI") & 
+           structure_acronym == "HIP") |>
+  pull(group_label)
+```
+
+```{r}
+set.seed(1234)
+cv.fit <- cv.glmnet(x, y, alpha = 1, )
+```
+
+```{r}
+plot(cv.fit)
 ```
