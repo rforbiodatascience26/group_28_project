@@ -292,5 +292,5 @@ write_csv(rnaseq_df_hip, str_c(data_dir, "/03_rnaseq_data_hip_clean.csv.gz"))
 ```
 
 ```{r}
-write_csv(rnaseq_df_hip, str_c(data_dir, "/03_rnaseq_data_fwm_clean.csv.gz"))
+write_csv(rnaseq_df_fwm, str_c(data_dir, "/03_rnaseq_data_fwm_clean.csv.gz"))
 ```

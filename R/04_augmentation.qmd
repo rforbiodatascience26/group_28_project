@@ -46,8 +46,9 @@ donor_df <- donor_df |>
   ))
 ```
 
-### Add groups to protein_df
+Remember that we are classifying donors according to their history of TBI with loss of consciousness, not necessarily all traumatic brain injuries.
 
+### Add groups to protein_df
 
 ```{r}
 groups_lookup <- donor_df |>  
