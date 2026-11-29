@@ -11,37 +11,83 @@ library("here")
 library("tidyverse")
 ```
 
+## Files to be used
+```{r}
+donor_df <- read_csv(here("data/_raw/donor_metadata.csv"))
+prot_df <- read_csv(here("data/_raw/prot_data.csv"))
+rnaseq_df <- read_csv(here("data/_raw/fpkm_table_normalized.csv.gz"))
+```
+
+
 ## Exploring Donor Metadata
 
 ```{r}
-donor_metadata <- read_csv(here("data/_raw/donor_metadata.csv"))
-glimpse(donor_metadata)
+glimpse(donor_df)
 ```
 
+
 ```{r}
-donor_metadata |>
+donor_df |>
   count(sex, sort = TRUE)
 ```
 
 ```{r}
-donor_metadata |>
+donor_df |>
   count(age, sort = TRUE)
 ```
+
+### Donor metadata variables
+
+#### Donor identification
+
+- `donor_id`: Numeric ID assigned by the Allen Institute to identify the donor in the database.
+- `name`: Allen Institute specimen code for the donor (for example, "H14.09.078").
+- `control_set`: Group/set number used in the study design to match TBI and non-TBI donors or control comparisons.
+
+#### Demographic information
+
+- `age`: Age at death as text, given either as a single year (for example, "87") or a range (for example, "95-99", "100+") to protect privacy.
+- `sex`: Biological sex of the donor ("M" for male, "F" for female).
+- `education_years`: Years of formal education completed by the donor.
+- `race`: Reported racial category of the donor (for example, "White").
+- `hispanic`: Reported Hispanic or Latino ethnicity status (for example, "Not Hispanic").
+
+#### Genetic information
+
+- `apo_e4_allele`: Presence of the APOE epsilon-4 genetic variant, a major risk factor for Alzheimer's disease ("Y" for yes, "N" for no, or combinations/missing values such as "N/A").
+
+#### Traumatic brain injury (TBI)
+
+- `ever_tbi_w_loc`: Whether the donor ever had a traumatic brain injury with loss of consciousness ("Y" for yes, "N" for no).
+- `num_tbi_w_loc`: Total number of traumatic brain injuries with loss of consciousness recorded for the donor (0 if none).
+- `age_at_first_tbi`: Age in years when the donor had their first traumatic brain injury (0 when there is no TBI history).
+- `longest_loc_duration`: Duration of the longest loss of consciousness (LOC) from a head injury (for example, "less than 1 min", "1-2 min", or "Unknown or N/A").
+
+#### Clinical diagnosis
+
+- `act_demented`: Overall dementia status assigned in the Adult Changes in Thought (ACT) study ("No Dementia" or "Dementia").
+- `dsm_iv_clinical_diagnosis`: Clinical dementia diagnosis based on DSM-IV criteria (for example, "No Dementia" or specific dementia types).
+- `nincds_arda_diagnosis`: Clinical diagnosis of dementia/Alzheimer's disease following NINCDS-ADRDA criteria (note the spelling "arda" in the column name).
+
+#### Neuropathological assessment
+
+- `cerad`: Numeric CERAD score measuring neuritic amyloid plaque density in the brain (typically 0 to 3, where higher values mean more plaques).
+- `braak`: Numeric Braak stage (0 to 6) indicating the anatomical spread of neurofibrillary tau tangles, from transentorhinal/hippocampal regions (1-2) to neocortex (5-6).
+- `nia_reagan`: Numeric NIA-Reagan neuropathological score summarizing the likelihood that Alzheimer's pathology explains dementia (combining plaque and tangle burden).
+
 
 ## Exploring Protein Data
 
 ```{r}
-prot_data <- read_csv(here("data/_raw/prot_data.csv"))
-
-glimpse(prot_data)
+glimpse(prot_df)
 ```
 
 ```{r}
-head(prot_data, 5)
+head(prot_df, 5)
 ```
 
 ```{r}
-prot_data |>
+prot_df |>
   summarise(
     n_rows = n(),
     across(where(is.character), n_distinct)
@@ -49,9 +95,63 @@ prot_data |>
 ```
 
 ```{r}
-prot_data |>
+prot_df |>
   summary()
 ```
+
+### Protein dataset
+
+Each row in `prot_data` represents one of the 377 tissue samples, corresponding to a donor in a specific brain region. The columns can be grouped into the following categories.
+
+#### Donor and brain region identifiers (4 columns)
+
+- `donor_id`: Numeric donor identifier, linked to `donor_metadata`.
+- `donor_name`: Allen Institute specimen code, linked to `donor_metadata`.
+- `structure_id`: Identifier of the brain structure.
+- `structure_acronym`: Acronym of the brain region:
+  - `FWM`: Forebrain white matter.
+  - `PCx`: Parietal neocortex.
+  - `TCx`: Temporal neocortex.
+  - `HIP`: Hippocampus.
+
+For our analysis, we exclude samples from `PCx` and `TCx` to focus on the brain regions selected for our study of Alzheimer's disease.
+
+#### Immunohistochemistry stain measurements (9 columns)
+
+Columns starting with `ihc_` measure the proportion or amount of stained tissue area for specific proteins or cell types from microscope images.
+
+These columns are removed during data cleaning.
+
+#### Neurodegeneration proteins and ratios (7 columns)
+
+Biochemical protein concentrations measured using Luminex and their derived ratios.
+
+- `ptau_ng_per_mg`: Phosphorylated tau.
+- `tau_ng_per_mg`: Total tau.
+- `ptau_over_tau_ratio`: Ratio of phosphorylated tau to total tau.
+- `ab40_pg_per_mg`: Amyloid-beta 40.
+- `ab42_pg_per_mg`: Amyloid-beta 42.
+- `ab42_over_ab40_ratio`: Ratio of amyloid-beta 42 to amyloid-beta 40.
+- `a_syn_pg_per_mg`: Alpha-synuclein protein level.
+
+#### Inflammation and growth factors (12 columns)
+
+- `tnf_a_pg_per_mg`: Tumour necrosis factor alpha (TNF-alpha).
+- `il_10_pg_per_mg`: Interleukin 10 (IL-10).
+- `il_6_pg_per_mg`: Interleukin 6 (IL-6).
+- `il_1b_pg_per_mg`: Interleukin 1 beta (IL-1beta).
+- `il_4_pg_per_mg`: Interleukin 4 (IL-4).
+- `rantes_pg_per_mg`: RANTES (CCL5).
+- `ifn_g_pg_per_mg`: Interferon gamma.
+- `mcp_1_pg_per_mg`: Monocyte chemoattractant protein 1 (MCP-1).
+- `mip_1a_pg_per_mg`: Macrophage inflammatory protein 1 alpha (MIP-1alpha).
+- `il_7_pg_per_mg`: Interleukin 7 (IL-7).
+- `bdnf_pg_per_mg`: Brain-derived neurotrophic factor (BDNF).
+- `vegf_pg_per_mg`: Vascular endothelial growth factor (VEGF).
+
+#### Oxidative stress (1 column)
+
+- `isoprostane_pg_per_mg`: Isoprostane concentration. Isoprostanes are markers of oxidative stress and lipid peroxidation.
 
 ## Exploring RNA-Seq Data
 
@@ -83,21 +183,19 @@ fpkm_t <- fpkm_normalized |>
 ```
 
 ```{r}
-rnaseq_data <- read_csv(here("data/_raw/fpkm_table_normalized.csv.gz"))
-
-dim(rnaseq_data)
+dim(rnaseq_df)
 ```
 
 ```{r}
-glimpse(rnaseq_data[, 1:6]) #there are 378 cols, lets not print them all
+glimpse(rnaseq_df[, 1:6]) #there are 378 cols, lets not print them all
 ```
 
 ```{r}
 # Inspect a subset of sample columns in long format to check distribution and missingness:
 
-sample_cols <- names(rnaseq_data)[-1]
+sample_cols <- names(rnaseq_df)[-1]
 
-rnaseq_data |>
+rnaseq_df |>
   select(1, all_of(head(sample_cols, 5))) |>
   pivot_longer(-1, names_to = "sample_id", values_to = "fpkm_norm") |>
   group_by(sample_id) |>
@@ -111,15 +209,13 @@ rnaseq_data |>
   )
 ```
 
-## Exploring RNA-Seq Metadata
 
-```{r}
-rnaseq_metadata <- read_csv(here("data/_raw/rna_metadata.csv"))
+### RNA-seq dataset
 
-dim(rnaseq_metadata)
-```
+The RNA-seq dataset used in our analysis is the batch/RIN-normalized gene-level expression matrix with FPKM values.
 
-```{r}
-glimpse(rnaseq_metadata)
+- Rows (`gene_id`): Individual genes.
+- Columns (`rnaseq_profile_id`): Individual brain tissue samples.
+- Values: Gene expression levels measured in FPKM.
 
-```
+The expression values have been normalized to account for technical variation between sequencing batches (batch effects) and differences in RNA integrity (RIN, RNA Integrity Number), which measures RNA degradation.
