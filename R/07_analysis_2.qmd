@@ -42,8 +42,6 @@ rnaseq_df_fwm <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_fwm_aug.csv"),
 donor_df <- read_csv(file = str_c(data_dir, "/04_donor_metadata_aug.csv"))
 ```
 
-
-
 ## RNA-Seq data - filtering
 
 These histograms are intended to justify the expression threshold selected during data cleaning (03_clean.qmd).
@@ -84,6 +82,7 @@ old_rnaseq_df |>
 
 p1 + p2
 ```
+
 ```{r}
 ggsave(
   filename = "07_threshold_election_histograms.png",
@@ -91,6 +90,7 @@ ggsave(
   width = 8, height = 4, dpi = 300
 )
 ```
+
 ## RNA-Seq data - exploratory
 
 ## RNA-Seq data - analysis 1
@@ -125,6 +125,7 @@ group2 <- comparison$group2
 ### Pivot for for HIP
 
 We transform the dataset into long format, keeping the four metadata columns and converting all gene columns into two new columns
+
 ```{r}
 head(rnaseq_df_hip[, 1:10])
 ```
@@ -138,9 +139,8 @@ long_rnaseq_df <- rnaseq_df_hip |>
   )
 ```
 
-
-
 ### Fit linear models for HIP
+
 ```{r}
 gene_results <- long_rnaseq_df |>
   
@@ -177,8 +177,8 @@ head(gene_results, 10)
 
 ```
 
-
 ### Inspect significant values for HIP
+
 ```{r}
 significant_genes <- gene_results |>
   filter(p_adj < 0.05) |>
@@ -186,7 +186,6 @@ significant_genes <- gene_results |>
 
 significant_genes
 ```
-
 
 ### Volcano plot for HIP
 
@@ -234,6 +233,7 @@ volcano_plot <- gene_results |>
 
 volcano_plot
 ```
+
 ```{r}
 ggsave(
   filename = paste0("07_rnaseq_hip_", comparison$name, "_volcano.png"), # Name automatically adapts to the comparison
@@ -255,23 +255,15 @@ Judging by the trends alone, genes with positive estimated expression difference
 
 However, given the absence of statistically significant results after multiple testing correction, these observations should be treated as exploratory. The results do not provide sufficient evidence to establish differential gene expression between the two groups, but they do not rule out underlying biological differences.
 
-
 ### Pivot for for FWM
-
-
 
 ### Fit linear models for FWM
 
-
 ### Inspect significant values for FWM
-
 
 ### Volcano plot for FWM
 
-
-
 ## RNA-Seq data - analysis 2
-
 
 ## IGNORE FOR NOW
 
