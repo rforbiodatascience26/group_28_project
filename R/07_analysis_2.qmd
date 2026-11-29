@@ -15,31 +15,46 @@ library("broom")
 library("ggrepel")
 ```
 
-## Data Loading
+## Data paths:
 
 ```{r}
 data_dir <- here("data")
+
+results_dir <- here("results")
+
+if (!dir.exists(results_dir)) {
+  dir.create(results_dir)
+}
 ```
+
+## Files to be used
 
 ```{r}
 #| message: false
 
-old_rnaseq_df <- read_csv(str_c(data_dir, "/03_rnaseq_data_clean.csv.gz"), 
-                          lazy = TRUE)
 
-rnaseq_df_hip <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_hip_aug.csv.gz"), 
+rnaseq_df_hip <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_hip_aug.csv"), 
                       lazy = TRUE)
 
-rnaseq_df_fwm <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_fwm_aug.csv.gz"), 
+rnaseq_df_fwm <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_fwm_aug.csv"), 
                           lazy = TRUE)
 
 donor_df <- read_csv(file = str_c(data_dir, "/04_donor_metadata_aug.csv"))
 ```
 
+
+
 ## RNA-Seq data - filtering
+
+These histograms are intended to justify the expression threshold selected during data cleaning (03_clean.qmd).
 
 ```{r}
 #| eval: false
+
+
+old_rnaseq_df <- read_csv(str_c(data_dir, "/03_rnaseq_data_clean.csv.gz"), 
+                          lazy = TRUE)
+
 p1 <-
 old_rnaseq_df |>
   mutate(donor_id = as.character(donor_id)) |>
@@ -52,10 +67,8 @@ old_rnaseq_df |>
   geom_histogram(bins = 100) +
   geom_vline(xintercept = -1, colour = "red") +
   theme_bw()
-```
 
-```{r}
-#| eval: false
+
 p2 <- 
 old_rnaseq_df |>
   mutate(donor_id = as.character(donor_id)) |>
@@ -68,20 +81,19 @@ old_rnaseq_df |>
   geom_histogram(bins = 100) +
   geom_vline(xintercept = -1, colour = "red") +
   theme_bw()
-```
 
-```{r}
-#| eval: false
 p1 + p2
 ```
-
+```{r}
+ggsave(
+  filename = "07_threshold_election_histograms.png",
+  path = results_dir,
+  width = 8, height = 4, dpi = 300
+)
+```
 ## RNA-Seq data - exploratory
 
 ## RNA-Seq data - analysis 1
-
-```{r}
-head(rnaseq_df[,1:10])
-```
 
 ### Comparisons to make
 
@@ -101,172 +113,167 @@ comps_df <- data.frame(name = c("AD_noTBI_vs_AD_TBI",
 
 ```
 
-
-### Reduce the data to run faster and test
 ```{r}
-# We start by only doing certain comparisons
-comps_df <- comps_df |>
+# Select the comparison to perform
+comparison <- comps_df |>
   filter(name == "noAD_TBI_vs_AD_TBI")
 
-rnaseq_df <- rnaseq_df |>
-  # Only work with a few genes to test
-  select(1:100) 
-  
-
+group1 <- comparison$group1
+group2 <- comparison$group2
 ```
 
-### Pivot
+### Pivot for for HIP
 
+We transform the dataset into long format, keeping the four metadata columns and converting all gene columns into two new columns
 ```{r}
-long_rnaseq_df <- rnaseq_df |>
-  
-  # Transform donor_id into a non-numeric variable to avoid adding them to the pivoting
-  mutate(donor_id = as.character(donor_id)) |>
-
-  pivot_longer(cols = where(is.numeric),
-               names_to = "gene",
-               values_to = "expr_level")
+head(rnaseq_df_hip[, 1:10])
 ```
 
-
-### Fit linear models
-
 ```{r}
-gene_results_hip <- long_rnaseq_df |>
-
-  # Select the hippocampus
-  filter(structure_acronym == "HIP") |>
-
-  # Create an independent dataframe for each gene
-  nest(.by = gene) |>
-
-  mutate(results =
-
-    # Iterate over each gene
-    map(.x = data,
-        .f = \(df)
-
-          # Iterate over each selected comparison
-          pmap(.l = comps_df,
-               \(name, group1, group2) {
-
-                 df |>
-
-                   # Retain only the two groups being compared
-                   filter(group_label %in% c(group1, group2)) |>
-
-                   # Set group1 as the reference group
-                   mutate(group_label = factor(group_label,
-                          levels = c(group1, group2))) |>
-
-                   # Fit the linear model
-                   lm(expr_level ~ group_label, data = _) |>
-
-                   # Extract the coefficients and p-values
-                   tidy() |>
-
-                   # Remove the intercept, keeping the group effect
-                   filter(term != "(Intercept)") |>
-
-                   # Store the name of the comparison
-                   mutate(comp_name = name)
-               }) |>
-
-          # Combine the results of the comparisons
-          list_rbind()
-    )
-  ) |>
-
-  # Extract the results of all genes
-  select(gene, results) |>
-  unnest(results) |>
-
-  # Correct for multiple testing across genes
-  # independently for each group comparison
-  mutate(p_adj = p.adjust(p.value, method = "BH"),
-         .by = comp_name)
-```
-
-
-### Inspect significant values
-```{r}
-significant_genes_hip <- gene_results_hip |>
-
-  # Retain genes surviving multiple-testing correction
-  filter(p_adj < 0.05) |>
-
-  # Sort by statistical significance
-  arrange(p_adj)
-
-significant_genes_hip
-```
-
-
-### Volcano plot
-```{r}
-volcano_hip <- gene_results_hip |>
-  mutate(
-    # Transform adjusted p-values for visualisation
-    significance = -log10(p_adj),
-
-    # Classify genes according to significance and direction
-    regulation = case_when(
-      p_adj < 0.05 & estimate > 0 ~ "Upregulated",
-      p_adj < 0.05 & estimate < 0 ~ "Downregulated",
-      TRUE ~ "Not significant"
-    )
+long_rnaseq_df <- rnaseq_df_hip |>
+  pivot_longer(
+    cols = -c(donor_id, structure_acronym, group_label, sex),
+    names_to = "gene",
+    values_to = "expr_level"
   )
 ```
 
+
+
+### Fit linear models for HIP
 ```{r}
-#Select the top 10 statistically significant genes per comparison to label.
-top_genes_hip <- volcano_hip |>
-  filter(p_adj < 0.05) |>
-  slice_min(p_adj, n = 10, 
-            with_ties = FALSE, by = comp_name)
+gene_results <- long_rnaseq_df |>
+  
+  filter(group_label %in% c(group1, group2)) |> #retain only the two groups of interest
+  
+  mutate(group_label = factor(group_label, #establish group1 as the reference group
+                              levels = c(group1, group2))) |>
+  
+  filter(n_distinct(expr_level, na.rm = TRUE) > 1, .by = gene) |> # remove genes with constant expression before fitting the models. For these genes there is no variation, so the linear model cannot calculate a valid p-value.
+  
+  nest(.by = gene) |> #Creates a separate tibble containing all the observations for each gene.
+  
+  # Fit the linear model
+  mutate(results = map(data, \(df) { 
+
+    lm(log2(expr_level + 1) ~ group_label + sex, data = df) |> # RNA-seq expression distributions are often highly skewed, so it is preferable to fit the model using log-transformed expression
+      
+      tidy() |> # converts the model output into a tibble.
+      
+      filter(startsWith(term, "group_label")) #retain only the row corresponding to group membership.
+
+  })) |>
+  select(gene, results) |>
+  
+  unnest(results) |>
+  
+  select(gene, estimate, p.value) |>
+  
+  mutate(p_adj = p.adjust(p.value, method = "BH")) #apply the Benjamini–Hochberg correction across all gene p-values for this comparison.
 ```
 
 ```{r}
-volcano_hip |>
-  ggplot(aes(x = estimate, y = significance,
-             color = regulation)) +
+head(gene_results, 10)
 
-  # Each point represents one gene
-  geom_point(alpha = 0.6, size = 1.5) +
+```
 
-  # Statistical significance threshold
-  geom_hline(yintercept = -log10(0.05),
-             linetype = "dashed") +
 
-  # Reference line for no difference in expression
-  geom_vline(xintercept = 0,
-             linetype = "dashed") +
+### Inspect significant values for HIP
+```{r}
+significant_genes <- gene_results |>
+  filter(p_adj < 0.05) |>
+  arrange(p_adj)
 
-  # Label the most significant genes
-  geom_text_repel(data = top_genes_hip,
+significant_genes
+```
+
+
+### Volcano plot for HIP
+
+```{r}
+# Create a column indicating whether each gene survived multiple testing correction.
+gene_results <- gene_results |>
+  mutate(significant = p_adj < 0.05)
+
+
+# Select the ten most significant genes to label.
+top_genes <- gene_results |>
+  filter(significant) |>
+  slice_min(p_adj, n = 10, with_ties = FALSE)
+
+
+# Generate the volcano plot.
+volcano_plot <- gene_results |>
+  ggplot(aes(x = estimate, 
+             y = -log10(p.value),
+             colour = significant)) +
+
+  geom_point(alpha = 0.5, size = 1.5) +
+
+  geom_vline(xintercept = 0, linetype = "dashed") +
+
+  geom_text_repel(data = top_genes,
                   aes(label = gene),
-                  size = 3) +
+                  max.overlaps = Inf) +
 
-  scale_color_manual(values = c(
-    "Upregulated" = "#E66100",
-    "Downregulated" = "#2166AC",
-    "Not significant" = "grey"
-  )) +
+  scale_colour_manual(
+    values = c("TRUE" = "red", "FALSE" = "grey70"),
+    labels = c("TRUE" = "Significant",
+               "FALSE" = "Not significant")
+  ) +
 
-  # Generate one plot per comparison
-  facet_wrap(~ comp_name) +
-
-  labs(title = "Differential Gene Expression in the Hippocampus",
-       x = "Estimated difference in gene expression",
-       y = "-log10(adjusted p-value)",
-       color = "Regulation") +
+  labs(
+    title = "Differential Gene Expression in the Hippocampus",
+    subtitle = paste(group2, "vs", group1),
+    x = "Estimated expression difference (FPKM)",
+    y = "-log10(p-value)",
+    colour = "BH correction"
+  ) +
 
   theme_bw()
+
+volcano_plot
 ```
+```{r}
+ggsave(
+  filename = paste0("07_rnaseq_hip_", comparison$name, "_volcano.png"), # Name automatically adapts to the comparison
+  plot = volcano_plot,
+  path = results_dir,
+  width = 10,
+  height = 7,
+  dpi = 300
+)
+```
+
+### Coment for the noAD_TBI_vs_AD_TBI comparison
+
+The volcano plot shows the differences in gene expression in the hippocampus between individuals with and without AD, both with a history of TBI, after accounting for sex.
+
+Although several genes present relatively low unadjusted p-values, none remained statistically significant after Benjamini–Hochberg correction. This could be partly explained by the small sample sizes and the large number of genes tested, which limit statistical power.
+
+Judging by the trends alone, genes with positive estimated expression differences appear to reach lower p-values than those with negative estimates, suggesting a possible tendency towards increased expression of some genes in individuals with AD.
+
+However, given the absence of statistically significant results after multiple testing correction, these observations should be treated as exploratory. The results do not provide sufficient evidence to establish differential gene expression between the two groups, but they do not rule out underlying biological differences.
+
+
+### Pivot for for FWM
+
+
+
+### Fit linear models for FWM
+
+
+### Inspect significant values for FWM
+
+
+### Volcano plot for FWM
+
+
 
 ## RNA-Seq data - analysis 2
 
-IGNORE FOR NOW
+
+## IGNORE FOR NOW
 
 ```{r}
 rnaseq_df <- 
