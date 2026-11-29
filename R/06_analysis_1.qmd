@@ -14,9 +14,19 @@ library("broom")
 library("ggpubr")
 ```
 
+Data paths:
+
 ```{r}
 data_dir <- here("data")
+
+results_dir <- here("results")
+
+if (!dir.exists(results_dir)) {
+  dir.create(results_dir)
+}
 ```
+
+## Files to be used
 
 ```{r}
 #| message: false
@@ -24,6 +34,8 @@ protein_df <- read_csv(str_c(data_dir, "/04_protein_data_aug.csv"))
 
 donor_df <- read_csv(str_c(data_dir, "/04_donor_metadata_aug.csv"))
 ```
+
+## Match group labels to colours (sunset in the sea)
 
 ```{r}
 color_vector <- c("AD_noTBI"   = "#FDB863", 
@@ -34,7 +46,7 @@ color_vector <- c("AD_noTBI"   = "#FDB863",
 
 ## 1) Age Distribution
 
-Violin plot of age distributions in the 4 groups
+### Violin plot of age distributions in the 4 groups
 
 ```{r}
 #| fig-width: 8
@@ -61,13 +73,17 @@ donor_df |>
         legend.text = element_text(size = 11))
 ```
 
-### Plot Comment
-
-In the figure above, each violin shows the age distribution of the donors in one of the 4 groups, with a boxplot (median, quartiles and whiskers) overlaid. Ages range from around 78 to 100 years, with a median of 92 in three of the groups and a slightly lower one (around 89) in no AD without TBI.
+```{r}
+ggsave(
+  filename = "06_age_distribution_violin.png",
+  path = results_dir,
+  width = 8, height = 6, dpi = 300
+)
+```
 
 ## 2) Sex Counts
 
-Bar plot of sex counts in the 4 groups
+### Bar plot of sex counts in the 4 groups
 
 ```{r}
 #| fig-width: 8
@@ -101,91 +117,126 @@ donor_df |>
         legend.text = element_text(size = 11))
 ```
 
-### Plot Comment
-
-In the figure above, each group of bars shows the number of donors of each sex (F and M) in the 4 groups of this study: AD without TBI, AD with TBI, no AD without TBI and no AD with TBI. In total, the dataset contains 93 donors (40 women and 53 men), with 23 donors in AD without TBI, 19 in AD with TBI, 29 in no AD without TBI and 22 in no AD with TBI. The groups are therefore not perfectly balanced in size, and some sex-by-group combinations are very small (e.g., 6 women in no AD with TBI and 7 men in AD with TBI).
-
-The sex distribution also differs across groups. AD with TBI contains more women than men (12 vs 7), whereas no AD with TBI is mostly male (16 vs 6).
-
-It is important to note that the Allen Institute reports ages above 89 in 5-year bins, which we replaced by the midpoint of each bin (92, 97) and 100 for the 100+ category. Because many donors therefore share exactly the same age, the violins show peaks at these values and some medians sit right at the edge of a box. With roughly 20 donors per group, the shape of each density is also sensitive to a few individuals.
+```{r}
+ggsave(
+  filename = "06_sex_distribution_barplot.png",
+  path = results_dir,
+  width = 8, height = 6, dpi = 300
+)
+```
 
 ## 3) Protein Quantification
 
-Pivoting
+### Pivoting
+
+This allows us to apply the same statistical analysis and plotting functions to all proteins without writing separate code for each one.
 
 ```{r}
 long_protein_df <- protein_df |>
-  mutate(donor_id = as.character(donor_id)) |>
-  # Transforming donor_id into a string to avoid scaling
-  select(-ends_with("ratio")) |>
-  rename_with(~str_remove(.x,pattern="_[pn]g_per_mg")) |>
+  
+  mutate(donor_id = as.character(donor_id)) |> 
+  # Transforming donor_id into a string to avoid selecting it with other numeric cols
+  
+  select(-ends_with("ratio")) |> 
+  # Select all the absolute concentration meassures
+  
+  rename_with(~str_remove(.x,pattern="_[pn]g_per_mg")) |> 
   # Removing trailing _pg_per_mg or _ng_per_mg
+  
   pivot_longer(cols = where(is.numeric), 
                names_to = "protein", values_to = "concentration"
                )
 ```
 
-Comparisons to make
+### Comparisons to make
+
+Each comparison changes one clinical characteristic while keeping the other constant.
 
 ```{r}
 comps_df <- data.frame(name = c("AD_noTBI_vs_AD_TBI",
                                 "noAD_noTBI_vs_noAD_TBI",
                                 "noAD_TBI_vs_AD_TBI",
-                                "noAD_noTBI_vs_AD_noTBI"),
-                       group1 = c("AD_noTBI", "noAD_noTBI",
-                                  "noAD_TBI", "noAD_noTBI"),
-                       group2 = c("AD_TBI", "noAD_TBI",
-                                  "AD_TBI", "AD_noTBI")
+                                "noAD_noTBI_vs_AD_noTBI"
+                                ),
+                       group1 = c("AD_noTBI",
+                                  "noAD_noTBI",
+                                  "noAD_TBI",
+                                  "noAD_noTBI"
+                                  ),
+                       group2 = c("AD_TBI",
+                                  "noAD_TBI",
+                                  "AD_TBI",
+                                  "AD_noTBI"
+                                  )
                        )
 ```
 
-Computing p-vals and adjusted p-vals for the hippocampus area
+Later, pmap() iterates over each row of this dataframe passing each cell as a variable, filters the corresponding two groups and performs a Wilcoxon test for each protein.
+
+### Computing p-vals and adjusted p-vals for the hippocampus area
 
 ```{r}
 p_vals_hip <-
 long_protein_df |>
-  filter(structure_acronym == "HIP") |>
-  nest(.by = protein) |>
-  # a nested df with a col protein and a col data containing the dfs/tibbles
+  filter(structure_acronym == "HIP") |> 
+  
+  nest(.by = protein) |> 
+  # creates a separate tibble for each protein.
+  
   mutate(results = 
-           map(.x = data,
+           map(.x = data, 
                # for each protein tibble
+               
                .f = \(df) 
-               pmap(.l = comps_df,
-                    # for each row in comps_df
+               # \(df) defines an anonymous function whose input, df, is the tibble
+               # corresponding to the protein currently being analysed.
+               
+               pmap(.l = comps_df, 
+                    # for each comparison in comps_df
                     \(name, group1, group2) {
+                      
+                      #Perform the statistical test:
                       (df |>
                          filter(group_label %in% c(group1, group2)) |>
-                         # Only retain the pairs for comparison
+                         # Only retain the observations belonging to 
+                         # the two groups being compared.
+                         
                          wilcox.test(concentration ~ group_label,
-                                     data = _, exact = F) |>
+                                     data = _, exact = F) |> 
                          # test concentration changes between the two groups
-                         tidy() |>
-                         # tidy tibble with broom
+                         
+                         tidy() |> 
+                         # Converts the statistical test output into a nice tibble
+                         
                          mutate(comp_name = name)
-                         # add a col to keep track of the comparison made 
+                       # add a col to keep track of the comparison made 
                       )}
                     ) |>
                  list_rbind()
-                 # concatenate all the comparison results from 
-                 # this protein into rows
+               # concatenate all the comparison results from this protein into rows
                )
          ) |>
-  select(protein, results) |>
+  select(protein, results) |> 
+  # we remove the data column.
   unnest(results) |> 
-  mutate(p_adj = p.adjust(p.value, method = "BH"), .by = comp_name)
+  mutate(p_adj = p.adjust(p.value, method = "BH"), .by = comp_name) 
+  #Correct for multiple testing
 ```
 
 ```{r}
 #| echo: false
 #| eval: false
+
+# Filter the significant pvals
 p_vals_hip |>
   filter(p_adj < 0.05)
 
 ```
 
 ```{r}
+# Determine where to place the significant p-value annotations in the boxplots
 
+# Calculate reference positions
 pos <-  long_protein_df |>
   filter(structure_acronym == "HIP") |>
   drop_na(concentration) |>
@@ -193,8 +244,7 @@ pos <-  long_protein_df |>
             span = IQR(concentration), # the interquartile range to gauge the y-axis scale
             .by = protein)
 
-
-
+# Prepare the annotations
 p_vals_hip_pos <- p_vals_hip |>
   filter(p_adj < 0.05) |>
   left_join(comps_df, by = join_by(comp_name == name)) |>
@@ -204,7 +254,7 @@ p_vals_hip_pos <- p_vals_hip |>
          label = round(p_adj,3))
 ```
 
-Box plots of Luminex concentrations of available proteins in the Hippocampus
+### Box plots of Luminex concentrations of available proteins in the Hippocampus
 
 ```{r}
 #| fig-width: 12
@@ -238,9 +288,16 @@ long_protein_df |>
         strip.text = element_text(size = 11, face = "italic"),
         axis.title.y = element_text(size = 14),
         axis.text.y = element_text(size = 10))
+
 ```
 
-### Plot Comment
+```{r}
+ggsave(
+  filename = "06_prot_concentr_hip_boxplot.png",
+  path = results_dir,
+  width = 12, height = 9, dpi = 300
+)
+```
 
 In the figure above, each subplot contains 4 boxplots, one for each of the 4 groups in this study. They report the concentration of 12 different proteins that either relate to inflammation (interleukins, TNF$\alpha$*, etc.*) or to common biomarkers of AD (A$\beta$, tau, etc). The measurements come from the hippocampal region of the brain, one of the first areas to undergo neurodegeneration in AD.
 
@@ -250,7 +307,7 @@ Judging by the trends alone, A$\beta$ (both the 40 and 42 aa-long variants) appe
 
 RANTES (Regulated upon Activation, Normal T Cell Expressed and Secreted) also seems to be slightly higher in concentration in AD. This protein, also known as CCL5 (C-C motif chemokine ligand 5), is a pro-inflammatory chemokine protein encoded by the CCL5 gene in humans. It recruits white blood cells (leukocytes) to sites of inflammation and immune activity [(Appay, 2001)](https://doi.org/10.1016/S1471-4906(00)01812-3). This, along with similar observations for many members of the interleukin family, might suggest overall higher inflammation in AD than in no dementia. Given the lack of significant results, these observations should be treated as exploratory.
 
-Computing p-vals and adjusted p-vals for the frontal-white-matter area
+### Computing p-vals and adjusted p-vals for the frontal-white-matter area
 
 ```{r}
 p_vals_fwm <-
@@ -290,11 +347,16 @@ long_protein_df |>
 ```{r}
 #| eval: false
 #| echo: false
+
+# Filter the significant pvals
 p_vals_fwm |>
   filter(p.value < 0.05)
 ```
 
 ```{r}
+# Determine where to place the significant p-value annotations in the boxplots
+
+# Calculate reference positions
 pos <-  long_protein_df |>
   filter(structure_acronym == "FWM") |>
   drop_na(concentration) |>
@@ -302,8 +364,7 @@ pos <-  long_protein_df |>
             span = IQR(concentration), # the interquartile range to gauge the y-axis scale
             .by = protein)
 
-
-
+# Prepare the annotations
 p_vals_fwm_pos <- p_vals_fwm |>
   filter(p_adj < 0.05) |>
   left_join(comps_df, by = join_by(comp_name == name)) |>
@@ -313,7 +374,7 @@ p_vals_fwm_pos <- p_vals_fwm |>
          label = round(p_adj,3))
 ```
 
-Box plots
+### Box plots of Luminex concentrations of available proteins in the FWM
 
 ```{r}
 #| fig-width: 12
@@ -349,7 +410,13 @@ long_protein_df |>
         )
 ```
 
-### Plot Comment
+```{r}
+ggsave(
+  filename = "06_prot_concentr_fwm_boxplot.png",
+  path = results_dir,
+  width = 12, height = 9, dpi = 300
+)
+```
 
 Similar to the previous plot, this one shows protein concentrations in the four groups in the Frontal White Matter (FWM). This is one of the last regions to be affected by Alzheimer's and is known for its richness in myelinated sheaths, which decay as the disease progresses. Here is also where the microglia, the immune system of the brain, resides.
 
@@ -361,6 +428,176 @@ Judging again by the trends only, IL-10 (Interleukin-10) seems to be high in TBI
 
 Box plots of ratios of typical AD biomarkers. The data is stratified by group.
 
+### Pivoting
+
+```{r}
+long_protein_ratios_df <- protein_df |>
+  mutate(donor_id = as.character(donor_id)) |>
+  # Transforming donor_id into a string to avoid selecting it with other numeric cols
+  select(-matches("_[pn]g_per_mg$")) |>
+  pivot_longer(cols = where(is.numeric), 
+               names_to = "protein", values_to = "ratios"
+               )
+```
+
+### Computing p-vals and adjusted p-vals for the hipocampus
+
+```{r}
+p_vals_hip_ratios <-
+long_protein_ratios_df |>
+  filter(structure_acronym == "HIP") |>
+  nest(.by = protein) |>
+  mutate(results =
+           map(.x = data,
+               .f = \(df)
+               pmap(.l = comps_df,
+                    \(name, group1, group2) {
+                      df |>
+                        filter(group_label %in% c(group1, group2)) |>
+                        wilcox.test(ratios ~ group_label,
+                                    data = _, exact = FALSE) |>
+                        tidy() |>
+                        mutate(comp_name = name)
+                    }) |>
+                 list_rbind()
+           )
+  ) |>
+  select(protein, results) |>
+  unnest(results) |>
+  mutate(p_adj = p.adjust(p.value, method = "BH"),
+         .by = comp_name)
+```
+
 ```{r}
 
+# Filter the significant pvals
+p_vals_hip_ratios |>
+  filter(p.value < 0.05)
 ```
+
+### Box plots of Luminex concentrations ratios of available proteins in the Hippocampus
+
+```{r}
+#| fig-width: 12
+#| fig-height: 9
+long_protein_ratios_df |>
+  filter(structure_acronym == "HIP") |>
+  drop_na(ratios) |>
+  ggplot(aes(x = group_label, y = ratios, fill = group_label)) +
+  geom_boxplot(outliers = T) +
+  scale_fill_manual(values = color_vector) +
+  facet_wrap(~ protein, nrow = 4, scales = "free_y") +
+  #stat_pvalue_manual(p_vals_hip_pos, label = "label", tip.length = 0.01, inherit.aes = FALSE) +
+  labs(title = "Protein Concentration Ratios in the Hippocampus", 
+       caption = paste("AD = Alzheimer's Disease",
+                       "TBI = Traumatic Brain Injury",
+                       sep = "\n")
+       ) +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold", size = 22), 
+        plot.caption = element_text(size = 11, hjust=0, vjust = 0), 
+        axis.ticks.x = element_blank(),
+        axis.text.x = element_blank(),
+        axis.title.x = element_blank(),
+        strip.text = element_text(size = 11, face = "italic"),
+        axis.title.y = element_text(size = 14),
+        axis.text.y = element_text(size = 10))
+```
+
+```{r}
+ggsave(
+  filename = "06_prot_ratios_hip_boxplot.png",
+  path = results_dir,
+  width = 12, height = 9, dpi = 300
+)
+```
+
+The figure shows the ratios of A\$\beta$42 over A$\beta$40 and phosphorylated tau over total tau (pTau/tau), both associated with Alzheimer's disease pathology. Abnormal tau phosphorylation is associated with the formation of neurofibrillary tangles, while A$\beta\$42 is particularly prone to aggregation and amyloid plaque formation.
+
+The measurements come from the hippocampus, one of the first brain regions to undergo neurodegeneration in AD.
+
+As expected, AD samples tend to present higher values for both ratios. However, no statistically significant differences were found for the A\$\beta$42/A$\beta\$40 ratio.
+
+Regarding the pTau/tau ratio, a significant difference was found between AD and non-AD individuals with TBI (adjusted p-value = 0.0052). Interestingly, within the AD groups, individuals with TBI also presented higher ratios than those without TBI, although this difference did not remain significant after multiple-testing correction (p-value = 0.0275, adjusted p-value = 0.0551).
+
+These results suggest a possible association between TBI and increased relative tau phosphorylation in individuals with AD. However, further analysis would be required to establish whether there is an interaction between AD and TBI.
+
+### Computing p-vals and adjusted p-vals for the frontal-white-matter area
+
+```{r}
+p_vals_fwm_ratios <-
+long_protein_ratios_df |>
+  filter(structure_acronym == "FWM") |>
+  nest(.by = protein) |>
+  mutate(results =
+           map(.x = data,
+               .f = \(df)
+               pmap(.l = comps_df,
+                    \(name, group1, group2) {
+                      df |>
+                        filter(group_label %in% c(group1, group2)) |>
+                        wilcox.test(ratios ~ group_label,
+                                    data = _, exact = FALSE) |>
+                        tidy() |>
+                        mutate(comp_name = name)
+                    }) |>
+                 list_rbind()
+           )
+  ) |>
+  select(protein, results) |>
+  unnest(results) |>
+  mutate(p_adj = p.adjust(p.value, method = "BH"),
+         .by = comp_name)
+```
+
+```{r}
+
+# Filter the significant pvals
+p_vals_fwm_ratios |>
+  filter(p.value < 0.05)
+```
+
+### Box plots of Luminex concentrations ratios of available proteins in the Hippocampus
+
+```{r}
+#| fig-width: 12
+#| fig-height: 9
+
+long_protein_ratios_df |>
+  filter(structure_acronym == "FWM") |>
+  drop_na(ratios) |>
+  ggplot(aes(y = ratios, fill = group_label)) +
+  geom_boxplot(outliers = T) +
+  scale_fill_manual(values = color_vector) +
+  facet_wrap(~ protein, nrow = 4, scales = "free_y") +
+  labs(title = "Protein Concentration Ratios in the Frontal White Matter", 
+       caption = paste("AD = Alzheimer's Disease",
+                       "TBI = Traumatic Brain Injury",
+                       sep = "\n")
+       ) +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold", size = 22), 
+        plot.caption = element_text(size = 11, hjust=0, vjust = 0), 
+        axis.ticks.x = element_blank(),
+        axis.text.x = element_blank(),
+        axis.title.x = element_blank(),
+        strip.text = element_text(size = 11, face = "italic"),
+        axis.title.y = element_text(size = 14)
+        )
+```
+
+```{r}
+ggsave(
+  filename = "06_prot_ratios_fwm_boxplot.png",
+  path = results_dir,
+  width = 12, height = 9, dpi = 300
+)
+```
+
+Unlike in the hippocampus, no statistically significant differences were found for either ratio in the frontal white matter, even before multiple-testing correction.
+
+Judging by the trends alone, the A\$\beta$42/A$\beta\$40 ratio tends to be higher in AD individuals than in their respective non-AD groups. Interestingly, individuals with TBI also tend to present lower ratios, regardless of AD status. However, there is considerable variability within each group.
+
+Regarding the pTau/tau ratio, the distributions are relatively similar across the four groups, with no clear association with either AD or TBI.
+
+The absence of significant differences in pTau/tau, in contrast to the hippocampal results, could be related to regional differences in Alzheimer's pathology, since the hippocampus is affected earlier in disease progression. However, further analysis would be required to establish whether these regional differences are statistically significant.

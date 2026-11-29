@@ -17,23 +17,27 @@ Data paths:
 data_dir <- here("data")
 ```
 
-## Reading files
+## Files to be used
 
 ```{r}
 #| message: false
-donor_metadata <- read_csv(str_c(data_dir,"/03_donor_metadata_clean.csv"))
+
+donor_df <- read_csv(str_c(data_dir,"/03_donor_metadata_clean.csv"))
 
 protein_df <- read_csv(str_c(data_dir,"/03_protein_data_clean.csv"))
 
-rnaseq_df <- read_csv(str_c(data_dir,"/03_rnaseq_data_clean.csv.gz"), lazy=TRUE)
+rnaseq_df_hip <- read_csv(str_c(data_dir,"/03_rnaseq_data_hip_clean.csv.gz"), lazy=TRUE)
+rnaseq_df_fwm <- read_csv(str_c(data_dir,"/03_rnaseq_data_fwm_clean.csv.gz"), lazy=TRUE)
 ```
 
-## Augment donor metadata
+## Add group label
+
+We divide all the samples into 4 groups indicating their medical status.
 
 ### Generate groups for coloring
 
 ```{r}
-donor_metadata <- donor_metadata |>
+donor_df <- donor_df |>
   mutate(group_label=case_when(
     alzheimer=="yes" & num_tbi_w_loc==0 ~ "AD_noTBI",
     alzheimer=="yes" & num_tbi_w_loc!=0 ~ "AD_TBI",
@@ -42,12 +46,12 @@ donor_metadata <- donor_metadata |>
   ))
 ```
 
-## Augment protein data:
+Remember that we are classifying donors according to their history of TBI with loss of consciousness, not necessarily all traumatic brain injuries.
 
 ### Add groups to protein_df
 
 ```{r}
-groups_lookup <- donor_metadata |>  
+groups_lookup <- donor_df |>  
   #this lookup table allows to match each donor ID with its group
   select(donor_id, group_label) |>
   distinct()
@@ -56,30 +60,68 @@ protein_df <- protein_df |>
   inner_join(groups_lookup, by = "donor_id")
 ```
 
-## Augment RNA-seq data:
-
-### Add groups to rnaseq_df
+### Add groups to rnaseq_dfs
 
 ```{r}
-rnaseq_df <- rnaseq_df |>
+rnaseq_df_hip <- rnaseq_df_hip |>
   inner_join(groups_lookup, by = "donor_id") |>
   relocate(group_label, .after = structure_acronym)
 ```
+
+```{r}
+rnaseq_df_fwm <- rnaseq_df_fwm |>
+  inner_join(groups_lookup, by = "donor_id") |>
+  relocate(group_label, .after = structure_acronym)
+```
+
+
+## Add sex column
+
+```{r}
+sex_lookup <- donor_df |>  
+  select(donor_id, sex) |>
+  distinct()
+```
+
+```{r}
+protein_df <- protein_df |>
+  inner_join(sex_lookup, by = "donor_id")
+```
+
+
+```{r}
+rnaseq_df_hip <- rnaseq_df_hip |>
+  inner_join(sex_lookup, by = "donor_id") |>
+  relocate(group_label, .after = structure_acronym)
+```
+
+
+```{r}
+rnaseq_df_fwm <- rnaseq_df_fwm |>
+  inner_join(sex_lookup, by = "donor_id") |>
+  relocate(group_label, .after = structure_acronym)
+```
+
+## Next augmentation:
+
 
 ## Write augmented files
 
 ```{r}
 metadata_file <- str_c(data_dir, "/04_donor_metadata_aug.csv")
-write_csv(x = donor_metadata,
+write_csv(x = donor_df,
           file = metadata_file)
 
 prot_file <- str_c(data_dir, "/04_protein_data_aug.csv")
 write_csv(x = protein_df,
           file = prot_file)
 
-rna_file <- str_c(data_dir, "/04_rnaseq_data_aug.csv.gz")
-write_csv(x = rnaseq_df,
-          file = rna_file)
+rna_hip_file <- str_c(data_dir, "/04_rnaseq_data_hip_aug.csv")
+write_csv(x = rnaseq_df_hip,
+          file = rna_hip_file)
+
+rna_fwm_file <- str_c(data_dir, "/04_rnaseq_data_fwm_aug.csv")
+write_csv(x = rnaseq_df_fwm,
+          file = rna_fwm_file)
 ```
 
-## Next augmentation:
