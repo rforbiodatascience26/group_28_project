@@ -303,7 +303,40 @@ rnaseq_df_fwm <- rnaseq_df |>
   )
 ```
 
-### i) Saving the results
+### i) Removing genes with low variance
+```{r}
+variance_threshold <- 0.1
+
+rnaseq_df_hip <- rnaseq_df_hip |>
+  select(
+    donor_id, structure_acronym,
+    where(~ is.numeric(.x) &&
+            isTRUE(var(.x, na.rm = TRUE) > variance_threshold))
+  )
+
+rnaseq_df_fwm <- rnaseq_df_fwm |>
+  select(
+    donor_id, structure_acronym,
+    where(~ is.numeric(.x) &&
+            isTRUE(var(.x, na.rm = TRUE) > variance_threshold))
+  )
+```
+
+### j) Apply log transfor 
+RNA-seq expression distributions are often highly skewed, so it is preferable to work with log-transformed expressions
+      
+```{r}
+rnaseq_df_hip <- rnaseq_df_hip |>
+  mutate(across(-c(donor_id, structure_acronym),
+                ~ log2(.x + 1)))
+
+rnaseq_df_fwm <- rnaseq_df_fwm |>
+  mutate(across(-c(donor_id, structure_acronym),
+                ~ log2(.x + 1)))
+```
+
+
+### k) Saving the results
 
 ```{r}
 write_csv(rnaseq_df_hip, str_c(data_dir, "/03_rnaseq_data_hip_clean.csv.gz"))
