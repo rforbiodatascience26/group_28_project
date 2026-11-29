@@ -36,6 +36,7 @@ donor_df <- read_csv(str_c(data_dir, "/04_donor_metadata_aug.csv"))
 ```
 
 ## Match group labels to colours (sunset in the sea)
+
 ```{r}
 color_vector <- c("AD_noTBI"   = "#FDB863", 
                   "AD_TBI"     = "#E66100",  
@@ -71,6 +72,7 @@ donor_df |>
         legend.title = element_text(size = 12),
         legend.text = element_text(size = 11))
 ```
+
 ```{r}
 ggsave(
   filename = "06_age_distribution_violin.png",
@@ -114,6 +116,7 @@ donor_df |>
         legend.title = element_text(size = 12),
         legend.text = element_text(size = 11))
 ```
+
 ```{r}
 ggsave(
   filename = "06_sex_distribution_barplot.png",
@@ -131,11 +134,14 @@ This allows us to apply the same statistical analysis and plotting functions to 
 ```{r}
 long_protein_df <- protein_df |>
   
-  mutate(donor_id = as.character(donor_id)) |> # Transforming donor_id into a string to avoid selecting it with other numeric cols
+  mutate(donor_id = as.character(donor_id)) |> 
+  # Transforming donor_id into a string to avoid selecting it with other numeric cols
   
-  select(-ends_with("ratio")) |> # Select all the absolute concentration meassures
+  select(-ends_with("ratio")) |> 
+  # Select all the absolute concentration meassures
   
-  rename_with(~str_remove(.x,pattern="_[pn]g_per_mg")) |> # Removing trailing _pg_per_mg or _ng_per_mg
+  rename_with(~str_remove(.x,pattern="_[pn]g_per_mg")) |> 
+  # Removing trailing _pg_per_mg or _ng_per_mg
   
   pivot_longer(cols = where(is.numeric), 
                names_to = "protein", values_to = "concentration"
@@ -147,22 +153,25 @@ long_protein_df <- protein_df |>
 Each comparison changes one clinical characteristic while keeping the other constant.
 
 ```{r}
-comps_df <- data.frame(
-  
-                      name = 
-c("AD_noTBI_vs_AD_TBI","noAD_noTBI_vs_noAD_TBI","noAD_TBI_vs_AD_TBI","noAD_noTBI_vs_AD_noTBI"),
-                       
-                       group1 = 
-c("AD_noTBI",          "noAD_noTBI",            "noAD_TBI",          "noAD_noTBI"),
-                       
-                       group2 = 
-c(            "AD_TBI",              "noAD_TBI",            "AD_TBI",              "AD_noTBI")
-
-
+comps_df <- data.frame(name = c("AD_noTBI_vs_AD_TBI",
+                                "noAD_noTBI_vs_noAD_TBI",
+                                "noAD_TBI_vs_AD_TBI",
+                                "noAD_noTBI_vs_AD_noTBI"
+                                ),
+                       group1 = c("AD_noTBI",
+                                  "noAD_noTBI",
+                                  "noAD_TBI",
+                                  "noAD_noTBI"
+                                  ),
+                       group2 = c("AD_TBI",
+                                  "noAD_TBI",
+                                  "AD_TBI",
+                                  "AD_noTBI"
+                                  )
                        )
 ```
 
-Later, pmap() iterates over each row of this dataframe, filters the corresponding two groups and performs a Wilcoxon test for each protein.
+Later, pmap() iterates over each row of this dataframe passing each cell as a variable, filters the corresponding two groups and performs a Wilcoxon test for each protein.
 
 ### Computing p-vals and adjusted p-vals for the hippocampus area
 
@@ -171,34 +180,47 @@ p_vals_hip <-
 long_protein_df |>
   filter(structure_acronym == "HIP") |> 
   
-  nest(.by = protein) |> # creates a separate tibble for each protein.
+  nest(.by = protein) |> 
+  # creates a separate tibble for each protein.
   
   mutate(results = 
-           map(.x = data, # for each protein tibble
+           map(.x = data, 
+               # for each protein tibble
                
-               .f = \(df) # \(df) defines an anonymous function whose input, df, is the tibble corresponding to the protein currently being analysed.
+               .f = \(df) 
+               # \(df) defines an anonymous function whose input, df, is the tibble
+               # corresponding to the protein currently being analysed.
                
-               pmap(.l = comps_df, # for each comparison in comps_df (Unlike map(), which iterates over a single list, pmap() iterates over multiple inputs simultaneously)
+               pmap(.l = comps_df, 
+                    # for each comparison in comps_df
                     \(name, group1, group2) {
                       
                       #Perform the statistical test:
                       (df |>
-                         filter(group_label %in% c(group1, group2)) |> # Only retain the observations belonging to the two groups being compared.
+                         filter(group_label %in% c(group1, group2)) |>
+                         # Only retain the observations belonging to 
+                         # the two groups being compared.
                          
                          wilcox.test(concentration ~ group_label,
-                                     data = _, exact = F) |> # test concentration changes between the two groups
+                                     data = _, exact = F) |> 
+                         # test concentration changes between the two groups
                          
-                         tidy() |> # Converts the statistical test output into a tibble
+                         tidy() |> 
+                         # Converts the statistical test output into a nice tibble
                          
-                         mutate(comp_name = name) # add a col to keep track of the comparison made 
+                         mutate(comp_name = name)
+                       # add a col to keep track of the comparison made 
                       )}
                     ) |>
-                 list_rbind() # concatenate all the comparison results from this protein into rows
+                 list_rbind()
+               # concatenate all the comparison results from this protein into rows
                )
          ) |>
-  select(protein, results) |> # we remove the data column.
+  select(protein, results) |> 
+  # we remove the data column.
   unnest(results) |> 
-  mutate(p_adj = p.adjust(p.value, method = "BH"), .by = comp_name) #Correct for multiple testing
+  mutate(p_adj = p.adjust(p.value, method = "BH"), .by = comp_name) 
+  #Correct for multiple testing
 ```
 
 ```{r}
@@ -268,6 +290,7 @@ long_protein_df |>
         axis.text.y = element_text(size = 10))
 
 ```
+
 ```{r}
 ggsave(
   filename = "06_prot_concentr_hip_boxplot.png",
@@ -386,6 +409,7 @@ long_protein_df |>
         axis.title.y = element_text(size = 14)
         )
 ```
+
 ```{r}
 ggsave(
   filename = "06_prot_concentr_fwm_boxplot.png",
@@ -479,6 +503,7 @@ long_protein_ratios_df |>
         axis.title.y = element_text(size = 14),
         axis.text.y = element_text(size = 10))
 ```
+
 ```{r}
 ggsave(
   filename = "06_prot_ratios_hip_boxplot.png",
@@ -531,6 +556,7 @@ long_protein_ratios_df |>
 p_vals_fwm_ratios |>
   filter(p.value < 0.05)
 ```
+
 ### Box plots of Luminex concentrations ratios of available proteins in the Hippocampus
 
 ```{r}
@@ -559,6 +585,7 @@ long_protein_ratios_df |>
         axis.title.y = element_text(size = 14)
         )
 ```
+
 ```{r}
 ggsave(
   filename = "06_prot_ratios_fwm_boxplot.png",

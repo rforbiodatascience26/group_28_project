@@ -40,7 +40,7 @@ samples_df <- read_csv(str_c(raw_dir, "/columns-samples.csv"))
 
 ## Donor Metadata
 
-### a\) mutate age col
+### a) mutate age col
 
 ```{r}
 donor_df <- donor_df |>
@@ -59,9 +59,9 @@ donor_df <- donor_df |>
          )
 ```
 
-### b\) filtering data
+### b) filtering data
 
-We remove "black" samples because they are not plenty and they could affect the resutls.
+We remove "black" samples because they are not only 2 and they could affect the results.
 
 We remove Dementia samples because we won't be studying that disease and we don't want to take those samples as control.
 
@@ -78,9 +78,9 @@ donor_df <- donor_df |>
                                      & race != "black") 
 ```
 
-### c\) Create alzheimer column
+### c) Create alzheimer column
 
-We create an alzheimer column that says "yes" when nincds_arda_diagnosis has Possible and Plausible Alzheimer's, and no when the donor has no mental diseases.
+We create an *alzheimer* column that says "yes" when *nincds_arda_diagnosis* has Possible and Plausible Alzheimer's, and no when the donor has no mental diseases.
 
 ```{r}
 donor_df <- donor_df |> 
@@ -90,7 +90,7 @@ donor_df <- donor_df |>
   ))
 ```
 
-### d\) Remove superfluous cols
+### d) Remove superfluous cols
 
 ```{r}
 donor_df <- donor_df |> 
@@ -101,17 +101,17 @@ donor_df <- donor_df |>
          )
 ```
 
-### e\) Save cleaned df
+### e) Save cleaned df
 
 (moved after protein for filtering reasons)
 
 ## Protein Data
 
-### a\) Drop superfluous cols and filter for structure and donors
+### a) Drop superfluous cols and filter for structure and donors
 
-In order to simplify we will only take into account hippocampus (HIP) and frontal white matter (FWM) because AD starts in the HIP and migrates to the FWM.
+In order to simplify we will only take into account hippocampus (HIP) and frontal white matter (FWM) because AD starts in the HIP and migrates to the FWM in the very last stages of the disease.
 
-Also we select the rows where we have a known donor_id
+Also we select the rows where we have a donor_id belonging to the groups of interest.
 
 ```{r}
 protein_df <- protein_df |>
@@ -122,7 +122,7 @@ protein_df <- protein_df |>
          )
 ```
 
-### b\) Handling NAs in cols and rows
+### b) Handling NAs in cols and rows
 
 ```{r}
 protein_df <- protein_df |> 
@@ -134,16 +134,17 @@ protein_df <- protein_df |>
   # removing cols with more than 40% NAs
 ```
 
-### c\) Save cleaned df
+### c) Save cleaned df
 
 ```{r}
 write_csv(x = protein_df,
           file = here("data/03_protein_data_clean.csv"))
 ```
 
-### f\) Saving cleaned metadata after filtering
+### f) Saving cleaned metadata after filtering
 
 We are only keeping the donor_df lines where we have proteins matching
+
 ```{r}
 donor_df <- donor_df |>
   filter(donor_id %in% (protein_df |>
@@ -160,38 +161,45 @@ write_csv(x = donor_df,
 
 ## RNA-Seq Data
 
-### a\) Transpose df and rename sample id col
+### a) Transpose df and rename sample id col
 
 We transpose the RNA-seq expression matrix so that each row represents a tissue sample and each column represents a gene. This makes it easier to integrate the RNA-seq data with the donor metadata and protein datasets, where each row also represents an observation rather than a biological variable.
 
 ```{r}
 rnaseq_df <- rnaseq_df |>
   
-  rename(gene_id = 1) |> # Renames the first column to gene_id, regardless of its original name.
+  rename(gene_id = 1) |> 
+  # Renames the first column to gene_id, regardless of its original name.
   
-  column_to_rownames(var = "gene_id") |> # we indicate that this is the header
+  column_to_rownames(var = "gene_id") |> 
+  # we indicate that this is the header
   
-  t() |>  # we use to transpose because the data is too big for the pivot functions
+  t() |>  
+  # we use to transpose because the data is too big for the pivot functions
   
-  as_tibble(rownames = "rnaseq_profile_id") |> # since t() generates a matrix, we have to turn it back into a tibble
+  as_tibble(rownames = "rnaseq_profile_id") |> 
+  # since t() generates a matrix, we have to turn it back into a tibble
   
   mutate(rnaseq_profile_id = as.numeric(rnaseq_profile_id))
 ```
 
-### c\) Rename gene cols
+### c) Rename gene cols
 
 Replace gene IDs with gene symbols as column names in the RNA-seq dataset, making it easier to identify and interpret genes.
 
 ```{r}
 # Create a mapping between gene IDs and symbols
 names_map <- genes_df |>
-  filter(!is.na(gene_symbol)) |> # we must remove NAs to avoid missing names
+  filter(!is.na(gene_symbol)) |> 
+  # we must remove NAs to avoid missing names
   
-  mutate(gene_symbol = make.unique(gene_symbol, sep = "_")) |> # ensures that gene symbols are unique by adding suffixes to duplicated names
+  mutate(gene_symbol = make.unique(gene_symbol, sep = "_")) |> 
+  # ensures that gene symbols are unique by adding suffixes to duplicated names
   
   mutate(gene_id = as.character(gene_id)) |>
   
-  pull(gene_id, name = gene_symbol) # we pull as a named vector
+  pull(gene_id, name = gene_symbol)
+  # we pull as a named vector
 
 
 # Use the mapping
@@ -209,14 +217,14 @@ rnaseq_df <- rnaseq_df |>
   select(-rnaseq_profile_id)
 ```
 
-### e\) Place the two added col in first position
+### e) Place the two added col in first position
 
 ```{r}
 rnaseq_df <- rnaseq_df |> 
   relocate(donor_id, structure_acronym)
 ```
 
-### f\) Filtering for samples of interest
+### f) Filtering for samples of interest
 
 ```{r}
 rnaseq_df <- rnaseq_df |>
@@ -227,38 +235,45 @@ rnaseq_df <- rnaseq_df |>
   )
 ```
 
-### g\) Save cleaned df
+### g) Save cleaned df
 
 ```{r}
 write_csv(rnaseq_df, str_c(data_dir, "/03_rnaseq_data_clean.csv.gz"))
 ```
 
-### h\) Removing lowly expressed genes. 
+### h) Removing lowly expressed genes.
 
-Since rnaseq_df has a enormous size, we need to filter out many of its rows in order to make our code faster.
-
-We will remove genes with very low expression.
+Since RNA-Seq data contains a multitude of lowly expressed genes, we can remove those columns as a QC. This will benefit both in terms of space occupied, speed up its manipulation and analysis, and improve the results of the analysis.
 
 Check plots in 07_analysis_2.qmd for threshold selection
 
 ```{r}
-threshold <- 10^-1 # threshold selected by looking at the plot
+threshold <- 10^-1 
+# threshold selected by looking at the plot
 
 genes_to_remove <- rnaseq_df |>
   
-  select(-donor_id) |> # This is not a gene expression variable, so we remove it
+  select(-donor_id) |> 
+  # This is not a gene expression variable, so we remove it
   
-  nest(.by = structure_acronym) |> # groups the observations by brain region (HIP, FWM)
+  nest(.by = structure_acronym) |> 
+  # nests the data by brain region (HIP, FWM)
   
   mutate(exclude = map(data, 
                      ~ {
-                       means <- colMeans(.x, na.rm = FALSE) # colMeans is used to speed up the computation
-                       which(means <= threshold) |> #returns the positions of genes whose mean expression is equal to or below the threshold.
-                         names() # retireve the names of those genes
+                       means <- colMeans(.x, na.rm = FALSE) 
+                       # colMeans is used to speed up the computation
+                       which(means <= threshold) |>
+                         # returns the positions of genes whose
+                         # mean expression is equal to or below the threshold.
+                         names() 
+                       # retrieve the names of those genes
                        })
          ) |>
   
-  select(-data) # Removes the nested expression datasets, leaving only the brain region and the vector of genes to exclude.
+  select(-data) 
+  # Removes the nested expression datasets,
+  # leaving only the brain region and the vector of genes to exclude.
 ```
 
 A gene may be highly expressed in HIP but barely expressed in FWM. Applying a common expression threshold across both regions could mask these differences. For that reason, we are going to split the df into two.
@@ -266,10 +281,13 @@ A gene may be highly expressed in HIP but barely expressed in FWM. Applying a co
 ```{r}
 rnaseq_df_hip <- rnaseq_df |>
   filter(structure_acronym == "HIP") |>
-  select(-any_of(genes_to_remove |> #-any_of(): removes the columns corresponding to the names indicated in its argument
+  select(-any_of(genes_to_remove |> 
+          #-any_of(): removes the columns corresponding to the names passed
                   filter(structure_acronym == "HIP") |>
-                  pull(exclude) |> # extracts the exclude column as a list.
-                  pluck(1) # extracts the character vector of gene names from that list.
+                  pull(exclude) |> 
+                  # extracts the exclude column as a list.
+                  pluck(1) 
+                  # extracts the character vector of gene names from that list.
                 )
          )
 ```
@@ -285,7 +303,7 @@ rnaseq_df_fwm <- rnaseq_df |>
   )
 ```
 
-### i\) Saving the results
+### i) Saving the results
 
 ```{r}
 write_csv(rnaseq_df_hip, str_c(data_dir, "/03_rnaseq_data_hip_clean.csv.gz"))
