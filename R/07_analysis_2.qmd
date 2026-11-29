@@ -80,13 +80,16 @@ old_rnaseq_df |>
   geom_histogram(bins = 100) +
   geom_vline(xintercept = -1, colour = "red") +
   theme_bw()
-
-p1 + p2
 ```
 
 ```{r}
-ggsave(
-  filename = "07_threshold_election_histograms.png",
+
+p_f <- p1 + p2
+```
+
+```{r}
+ggsave(plot = p_f
+  filename = "07_threshold_selection_histograms.png",
   path = results_dir,
   width = 8, height = 4, dpi = 300
 )
@@ -280,7 +283,6 @@ hip_pca_pairs |>
   theme_minimal_grid(12) 
 ### Inspect significant values for HIP
 
-```{r}
 significant_genes <- gene_results |>
   filter(p_adj < 0.05) |>
   arrange(p_adj)
