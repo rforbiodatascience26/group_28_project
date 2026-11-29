@@ -9,6 +9,8 @@ editor: visual
 ```{r}
 library("here")
 library("tidyverse")
+library("broom")
+library("cowplot")
 ```
 
 ## Data Loading
@@ -23,3 +25,103 @@ rnaseq_df <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"),
 ```
 
 ## RNA-Seq data - exploratory:
+
+Creating a subset – TAKE OUT AFTER IT RUNS CORRECTLY.
+
+```{r}
+rnaseq_df_new <- rnaseq_df |>
+  select(1:30)
+```
+
+Filtering to have only Hippocampus.
+
+```{r}
+rnaseq_hip_df <- rnaseq_df_new |>
+  filter(structure_acronym == "HIP") 
+```
+
+Filtering to have only the genes and their expressions.
+
+```{r}
+gene_data <- rnaseq_hip_df |>
+  select(-c(donor_id, structure_acronym, group_label)) |>
+  select(where(\(col) var(col) > 0))
+```
+
+We perform PCA of the data.
+
+```{r}
+hip_pca <- gene_data |>
+  prcomp(scale = TRUE)
+```
+
+We augment the data.
+
+```{r}
+hip_pca_augmented <- hip_pca |>
+  augment(rnaseq_hip |>
+            select(donor_id, group_label)) |>
+  rename_with(
+    .fn = ~ str_remove(.x, "^\\.fitted"),
+    .cols = starts_with(".fittedPC")
+  )
+```
+
+We extract the % of explained variance by each PC from *hip_pca*.
+
+```{r}
+hip_pca_explained_var <- hip_pca |>
+  tidy(matrix = "eigenvalues")
+```
+
+```{r}
+color_vector <- c("AD_noTBI"   = "#FDB863", 
+                  "AD_TBI"     = "#E66100",  
+                  "noAD_noTBI" = "#92C5DE",  
+                  "noAD_TBI"   = "#2166AC")
+```
+
+```{r}
+hip_pca_augmented |>
+  ggplot(mapping = aes(x = PC1,
+                       y = PC2,
+                       colour = group_label)) +
+  geom_point(size = 1.5) +
+  scale_colour_manual(values = color_vector,
+                      labels = c("AD_noTBI"   = "AD without TBI",
+                                 "AD_TBI"     = "AD with TBI",
+                                 "noAD_noTBI" = "No AD without TBI",
+                                 "noAD_TBI"   = "No AD with TBI"))
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 8
+hip_pca_pairs <- bind_rows(
+  hip_pca_augmented |>
+    select(group_label, x = PC1, y = PC2) |>
+    mutate(comparison = "PC1 vs PC2"),
+  hip_pca_augmented |>
+    select(group_label, x = PC3, y = PC4) |>
+    mutate(comparison = "PC3 vs PC4"),
+  hip_pca_augmented |>
+    select(group_label, x = PC5, y = PC6) |>
+    mutate(comparison = "PC5 vs PC6"),
+  hip_pca_augmented |>
+    select(group_label, x = PC7, y = PC8) |>
+    mutate(comparison = "PC7 vs PC8")
+)
+
+hip_pca_pairs |>
+  ggplot(mapping = aes(x = x,
+                       y = y,
+                       colour = group_label)) +
+  geom_point(size = 1.5) +
+  scale_colour_manual(values = color_vector,
+                      labels = c("AD_noTBI"   = "AD without TBI",
+                                 "AD_TBI"     = "AD with TBI",
+                                 "noAD_noTBI" = "No AD without TBI",
+                                 "noAD_TBI"   = "No AD with TBI")) +
+  facet_wrap(~ comparison, ncol = 2, scales = "free") +
+  theme_minimal_grid(12) 
+```
