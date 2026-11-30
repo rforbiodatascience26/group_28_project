@@ -19,10 +19,6 @@ Data paths:
 data_dir <- here("data")
 
 results_dir <- here("results")
-
-if (!dir.exists(results_dir)) {
-  dir.create(results_dir)
-}
 ```
 
 ## Files to be used
@@ -491,11 +487,11 @@ ggsave(
 )
 ```
 
-The figure shows the ratios of A$\beta$42 over A$\beta$40 and phosphorylated tau over total tau (pTau/tau), both associated with Alzheimer's disease pathology. Abnormal tau phosphorylation is associated with the formation of neurofibrillary tangles, while A$\beta$42 is particularly prone to aggregation and amyloid plaque formation.
+The figure shows the ratios of A\$\beta$42 over A$\beta$40 and phosphorylated tau over total tau (pTau/tau), both associated with Alzheimer's disease pathology. Abnormal tau phosphorylation is associated with the formation of neurofibrillary tangles, while A$\beta\$42 is particularly prone to aggregation and amyloid plaque formation.
 
 The measurements come from the hippocampus, one of the first brain regions to undergo neurodegeneration in AD.
 
-As expected, AD samples tend to present higher values for both ratios. However, no statistically significant differences were found for the A$\beta$42/A$\beta$40 ratio.
+As expected, AD samples tend to present higher values for both ratios. However, no statistically significant differences were found for the A\$\beta$42/A$\beta\$40 ratio.
 
 Regarding the pTau/tau ratio, a significant difference was found between AD and non-AD individuals with TBI (adjusted p-value = 0.0052). Interestingly, within the AD groups, individuals with TBI also presented higher ratios than those without TBI, although this difference did not remain significant after multiple-testing correction (p-value = 0.0275, adjusted p-value = 0.0551).
 
