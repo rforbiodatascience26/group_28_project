@@ -2,7 +2,7 @@
 
 **Project Contributors**
 
-[s263475 - Michele Spanu](https://github.com/Michele-Spanu), s - Pilar Goni, s - Roque, s - Teodora
+[s263475 - Michele Spanu](https://github.com/Michele-Spanu), s - Pilar Goni, [s2635614 - Roque Lizasoain Vallejo](https://github.com/rklv11), s - Teodora
 
 # Aging Brain: Alzheimer's Disease Transcriptomics
 
@@ -15,4 +15,4 @@ The results of the analysis were unsatisfactory. This was partly due to the subd
 
 Further efforts should give more weight to these genes. They could be characterised in the lab, or tested for significant differences in other cohorts to validate these results.
 
-The presentation summarising the analysis can be found following this link:
+The presentation summarising the analysis can be found following this link: 

@@ -22,7 +22,8 @@ data_dir <- here("data")
 # Load the three augmented datasets
 donor_df   <- read_csv(str_c(data_dir, "/04_donor_metadata_aug.csv"))
 protein_df <- read_csv(str_c(data_dir, "/04_protein_data_aug.csv"))
-rnaseq_df  <- read_csv(str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"), lazy = TRUE)
+rnaseq_df  <- read_csv(str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"), 
+                       lazy = TRUE)
 ```
 
 ## Data Description
@@ -76,7 +77,8 @@ donor_df |>
     number_male = sum(sex == "M", na.rm = TRUE),
     mean_age = round(mean(age, na.rm = TRUE), 1),
     median_edu_yrs = median(education_years, na.rm = TRUE),
-    percentage_apoe4_pos = round(100 * mean(apo_e4_allele == "Y", na.rm = TRUE), 1),
+    percentage_apoe4_pos = round(100 * mean(apo_e4_allele == "Y", na.rm = TRUE),
+                                 1),
     median_braak = median(braak, na.rm = TRUE),
     median_cerad = median(cerad, na.rm = TRUE),
     median_nia_reagan = median(nia_reagan, na.rm = TRUE),
@@ -168,7 +170,7 @@ rnaseq_counts |>
 tibble(
   total_samples = nrow(rnaseq_df),
   total_cols = ncol(rnaseq_df),
-  n_genes = ncol(rnaseq_df) - 3, # excluding donor_id, structure_acronym and group_label
+  n_genes = ncol(rnaseq_df) - 3, # excl donor_id, structure_acronym, group_label
   total_na = sum(is.na(rnaseq_df))
 )
 ```

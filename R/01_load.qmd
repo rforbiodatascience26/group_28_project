@@ -73,25 +73,23 @@ if (!file.exists(prot_file)){
 url <- "https://aging.brain-map.org/api/v2/well_known_file_download/502999992"
 rnaseq.zip <- str_c(raw_data_dir, "/rnaseq.zip")
 
-unnecessary_files <- map_chr(.x = c("fpkm_table_unnormalized.csv", # Add the path to the unnecesary files so that we can refer them later (to delete them)
+unnecessary_files <- map_chr(.x = c("fpkm_table_unnormalized.csv", 
                                    "README.txt"),
                             ~ str_c(raw_data_dir, "/", .x)
                             )
-initial_rnaseq_file <- str_c(raw_data_dir, "/fpkm_table_normalized.csv") #the file we will keep 
-final_rnaseq_file <- str_c(initial_rnaseq_file, ".gz") # Final name of the file (we gzip it because it is heavy)
+initial_rnaseq_file <- str_c(raw_data_dir, "/fpkm_table_normalized.csv") 
+final_rnaseq_file <- str_c(initial_rnaseq_file, ".gz")  
 
 
 options(timeout=300) # default is 120 (too little to manage)
 if (!file.exists(final_rnaseq_file)){
-  download.file(url, destfile = rnaseq.zip, mode = "wb") # Downlaod the zipped directory from the link
+  download.file(url, destfile = rnaseq.zip, mode = "wb")
   unzip(rnaseq.zip, exdir = raw_data_dir) 
   
   fpkm_normalized <- read_csv(initial_rnaseq_file)
   write_csv(x = fpkm_normalized, 
             file = final_rnaseq_file)
-  # gzip the file to occupy less space
 
-  # removing all the unnecessary files
   file.remove(c(rnaseq.zip, 
                 unnecessary_files, 
                 initial_rnaseq_file)
