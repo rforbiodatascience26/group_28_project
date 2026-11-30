@@ -1,0 +1,41 @@
+---
+title: "Aging Brain: Alzheimer's Disease Transcriptomics"
+author: "Michele Spanu (s263475), Pilar Goni (s26), Roque (s26), Teodora (s26)"
+format: revealjs
+editor: visual
+---
+
+# Introduction
+
+## Alzheimer's Disease (AD)
+
+- Alzheimer's Disease (AD) is a progressive neurodegenerative disorder whose molecular mechanisms are still not fully understood.
+
+- Transcriptional changes in the affected brain regions may shed new light on them.
+
+- Traumatic Brain Injury (TBI) with Loss of Consciousness (LOC) has also been proposed as a risk factor for dementia, but unclear how it relates to gene expression changes in AD
+
+- Aim: explore transcriptional differences between patients clinically diagnosed with AD and patients with no dementia (NoAD) in two brain regions. Namely, the Hippocampus (HIP) and the Frontal White Matter (FWM). We also took into account the presence of reported TBI with LOC
+
+# Materials
+
+The Aging Brain dataset offers a way to explore these questions. It contains transcriptomic and protein data from post-mortem brain samples of patients with and without dementia, together with clinical metadata such as age, sex, and reported TBI history.
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished presentation. To learn more about Quarto presentations see <https://quarto.org/docs/presentations/>.
+
+## Bullets
+
+When you click the **Render** button a document will be generated that includes:
+
+- Content authored with markdown
+- Output from executable code
+
+## Code
+
+When you click the **Render** button a presentation will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```

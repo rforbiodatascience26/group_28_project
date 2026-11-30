@@ -248,93 +248,99 @@ Since RNA-Seq data contains a multitude of lowly expressed genes, we can remove 
 Check plots in 07_analysis_2.qmd for threshold selection
 
 ```{r}
-threshold <- 10^-1 
-# threshold selected by looking at the plot
-
-genes_to_remove <- rnaseq_df |>
-  
-  select(-donor_id) |> 
-  # This is not a gene expression variable, so we remove it
-  
-  nest(.by = structure_acronym) |> 
-  # nests the data by brain region (HIP, FWM)
-  
-  mutate(exclude = map(data, 
-                     ~ {
-                       means <- colMeans(.x, na.rm = FALSE) 
-                       # colMeans is used to speed up the computation
-                       which(means <= threshold) |>
-                         # returns the positions of genes whose
-                         # mean expression is equal to or below the threshold.
-                         names() 
-                       # retrieve the names of those genes
-                       })
-         ) |>
-  
-  select(-data) 
-  # Removes the nested expression datasets,
-  # leaving only the brain region and the vector of genes to exclude.
+low_expression_threshold <- 0.1
 ```
 
-A gene may be highly expressed in HIP but barely expressed in FWM. Applying a common expression threshold across both regions could mask these differences. For that reason, we are going to split the df into two.
+```{r}
+genes_to_remove <- rnaseq_df |>
+  select(-donor_id) |>
+  nest(.by = structure_acronym) |>
+  mutate(excluded_genes = 
+           map(
+             data,
+             ~ {
+               means <- colMeans(.x, na.rm = FALSE)
+               # colMeans is used to speed up the computation
+               which(means <= low_expression_threshold) |>
+               names()
+               }
+             )
+         ) |>
+  select(-data)
+```
+
+A gene may be highly expressed in HIP but barely expressed in FWM. Despite the threshold being the same, it might target different genes in the data for the two regions. For this reason, we are going to split the df into two.
 
 ```{r}
 rnaseq_df_hip <- rnaseq_df |>
   filter(structure_acronym == "HIP") |>
-  select(-any_of(genes_to_remove |> 
-          #-any_of(): removes the columns corresponding to the names passed
-                  filter(structure_acronym == "HIP") |>
-                  pull(exclude) |> 
-                  # extracts the exclude column as a list.
-                  pluck(1) 
-                  # extracts the character vector of gene names from that list.
-                )
+  select(-structure_acronym,
+         -any_of(genes_to_remove |>
+                   filter(structure_acronym == "HIP") |>
+                   pull(excluded_genes) |>
+                   pluck(1)
+                   # extracts the character vector of gene names from that list.
+                 )
          )
 ```
 
 ```{r}
 rnaseq_df_fwm <- rnaseq_df |>
   filter(structure_acronym == "FWM") |>
-  select(-any_of(genes_to_remove |>
-                  filter(structure_acronym == "FWM") |>
-                  pull(exclude) |>
-                  pluck(1)
-  )
-  )
+  select(-structure_acronym,
+         -any_of(genes_to_remove |>
+                   filter(structure_acronym == "FWM") |>
+                   pull(excluded_genes) |>
+                   pluck(1)
+                 )
+         )
 ```
 
 ### i) Removing genes with low variance
+
 ```{r}
-variance_threshold <- 0.1
-
-rnaseq_df_hip <- rnaseq_df_hip |>
-  select(
-    donor_id, structure_acronym,
-    where(~ is.numeric(.x) &&
-            isTRUE(var(.x, na.rm = TRUE) > variance_threshold))
-  )
-
-rnaseq_df_fwm <- rnaseq_df_fwm |>
-  select(
-    donor_id, structure_acronym,
-    where(~ is.numeric(.x) &&
-            isTRUE(var(.x, na.rm = TRUE) > variance_threshold))
-  )
+variance_threshold <- 0.02
 ```
 
-### j) Apply log transfor 
-RNA-seq expression distributions are often highly skewed, so it is preferable to work with log-transformed expressions
-      
+Hippocampus
+
 ```{r}
 rnaseq_df_hip <- rnaseq_df_hip |>
-  mutate(across(-c(donor_id, structure_acronym),
-                ~ log2(.x + 1)))
+  select(
+    donor_id,
+    where(~ is.numeric(.x) &&
+            isTRUE(var(.x, na.rm = TRUE) > variance_threshold))
+    )
 
+dim(rnaseq_df_hip)
+```
+
+FWM
+
+```{r}
 rnaseq_df_fwm <- rnaseq_df_fwm |>
-  mutate(across(-c(donor_id, structure_acronym),
+  select(
+    donor_id,
+    where(~ is.numeric(.x) &&
+            isTRUE(var(.x, na.rm = TRUE) > variance_threshold))
+    )
+```
+
+### j) Apply log transform
+
+RNA-seq expression distributions are often highly skewed, so it is preferable to work with log-transformed expressions. Considered that the normalisation carried out by the data providers is still on a linear scale.
+
+```{r}
+rnaseq_df_hip <- rnaseq_df_hip |>
+  mutate(across(-donor_id,
                 ~ log2(.x + 1)))
 ```
 
+```{r}
+rnaseq_df_fwm <- rnaseq_df_fwm |>
+  mutate(across(-donor_id,
+                ~ log2(.x + 1)))
+```
 
 ### k) Saving the results
 

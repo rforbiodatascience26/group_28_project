@@ -1,0 +1,318 @@
+---
+title: "08_analysis_3"
+format: html
+editor: visual
+---
+
+## Library Loading
+
+```{r}
+#| message: false
+library("here")
+library("tidyverse")
+library("matrixStats")
+library("broom")
+library("cowplot")
+library("patchwork")
+library("ggrepel")
+```
+
+## File Loading & Data Paths
+
+```{r}
+data_dir <- here("data")
+results_dir <- here("results")
+```
+
+```{r}
+#| message: false
+
+rnaseq_df_hip <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_hip_aug.csv"))
+
+rnaseq_df_fwm <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_fwm_aug.csv"))
+```
+
+## Comparisons to make
+
+```{r}
+comps_df <- data.frame(name = c("AD_noTBI_vs_AD_TBI",
+                                "noAD_noTBI_vs_noAD_TBI",
+                                "noAD_TBI_vs_AD_TBI",
+                                "noAD_noTBI_vs_AD_noTBI"),
+                       
+                       group1 = c("AD_noTBI", "noAD_noTBI",
+                                  "noAD_TBI", "noAD_noTBI"),
+                       
+                       group2 = c("AD_TBI", "noAD_TBI",
+                                  "AD_TBI", "AD_noTBI")
+                       )
+```
+
+```{r}
+# Select the comparison to perform
+comparison <- comps_df |>
+  filter(name == "noAD_TBI_vs_AD_TBI")
+
+group1 <- comparison |>
+  pull(group1)
+
+group2 <- comparison |>
+  pull(group2)
+```
+
+## Function for fitting lm
+
+```{r}
+#' Function to perform Differential Expression
+#'
+#' @param long_rnaseq_df a long format tibble containing the following cols: 
+#'    group_label, sex, gene, log_expr_level
+#' @param group1 name of the reference group for DE, must be a level of group_label
+#' @param group2 name of the compared group for DE, must be a level of group_label
+#'
+#' @returns a tibble containing gene, estimate, p.value, p_adj, and significant
+#' @export
+run_differential_expression <- function(long_rnaseq_df, group1, group2) {
+  de_results <- 
+    long_rnaseq_df |>
+    
+    filter(group_label %in% c(group1, group2)) |>
+    mutate(group_label = factor(group_label,
+                                levels = c(group1, group2))) |>
+    nest(.by = gene) |>
+    mutate(results = map(data, \(df) {
+      lm(log_expr_level ~ group_label + sex, data = df) |> 
+        
+        tidy() |>
+        
+        filter(startsWith(term, "group_label"))
+      })) |>
+    select(gene, results) |>
+    
+    unnest(results) |>
+    
+    select(gene, estimate, p.value) |>
+    
+    mutate(p_adj = p.adjust(p.value, method = "BH"),
+           significant = p_adj < 0.05) |>
+    drop_na(p.value)
+  
+  return(de_results)
+}
+```
+
+## Function for volcano plot
+
+```{r}
+
+#' Make Volcano Plot
+#'
+#' @param results_df tibble containing results of DEA (Differential Expression Analysis)
+#'    it contains the following cols: estimate, p.value, p_adj, significant
+#' @param group1 name of the reference group in DEA
+#' @param group2 name of the compared group in DEA
+#'
+#' @returns a ggplot with the volcano plot of DEA 
+#'    and the top 10 significant DE genes labeled
+#' @export
+make_volcano_plot <- function(results_df, group1, group2) {
+  # Select the ten most significant genes to label.
+  top_genes <- results_df |>
+    filter(significant) |>
+    slice_min(p_adj, n = 10, with_ties = FALSE)
+  
+
+  volcano_plot <- results_df |>
+    ggplot(aes(x = estimate, 
+               y = -log10(p.value),
+               colour = significant)) +
+    
+    geom_point(alpha = 0.5, size = 1.5) +
+    
+    geom_vline(xintercept = 0, linetype = "dashed") +
+    
+    geom_text_repel(data = top_genes,
+                    aes(label = gene),
+                    max.overlaps = Inf, 
+                    size = 3,
+                    show.legend = FALSE) +
+    
+    scale_colour_manual(
+      values = c("TRUE" = "red", "FALSE" = "grey70"),
+      labels = c("TRUE" = "Significant",
+                 "FALSE" = "Not significant")
+    ) +
+    
+    labs(
+      title = str_c(group2, "-", group1, sep = " "),
+      x = "Estimated expression difference log2(FPKM + 1)",
+      y = "-log10(p-value)",
+      colour = "BH correction"
+    ) +
+    
+    theme_bw() +
+    theme(plot.title = element_text(hjust = 0.5, size = 11))
+  
+  return(volcano_plot)
+}
+```
+
+## RNA-Seq data - Differential Expression Analysis (DEA)
+
+### Pivot for HIP
+
+We transform the dataset into long format, keeping the four metadata columns and converting all gene columns into two new columns
+
+```{r}
+#| eval: false
+
+long_rnaseq_df_hip <- rnaseq_df_hip |>
+  pivot_longer(
+    cols = -c(donor_id, group_label, sex),
+    names_to = "gene",
+    values_to = "log_expr_level"
+  )
+```
+
+### Fit linear models for HIP across comparisons
+
+```{r}
+#| eval: false
+
+rnaseq_dea_hip <- comps_df |>
+  mutate(results = map2(group1, 
+                    group2, 
+                    ~ run_differential_expression(long_rnaseq_df = long_rnaseq_df_hip,
+                                                  group1 = .x,
+                                                  group2 = .y)
+                    )
+         )
+```
+
+### Volcano plot for HIP
+
+```{r}
+#| eval: false
+
+rnaseq_volcano_subplots_hip <- rnaseq_dea_hip |>
+  mutate(subplot = pmap(list(results,
+                            group1,
+                            group2),
+                       \(results_df, group1, group2) 
+                       make_volcano_plot(results_df = results_df, 
+                                         group1 = group1, 
+                                         group2 = group2
+                                         )
+                       )
+         )
+
+rnaseq_volcano_plot_hip <- wrap_plots(rnaseq_volcano_subplots_hip |>
+                                        pull(subplot), 
+                                      ncol = 2, 
+                                      guides = "collect",
+                                      axis_titles = "collect") +
+  plot_annotation(title = "Differential Gene Expression in the Hippocampus",
+                  theme = theme(plot.title = element_text(hjust = 0.5,
+                                                          size = 20,
+                                                          face = "bold")
+                                )
+                  )
+
+rnaseq_volcano_plot_hip
+```
+
+```{r}
+ggsave(
+  filename = paste0("08_rnaseq_hip_volcano.png"),
+  plot = rnaseq_volcano_plot_hip,
+  path = results_dir,
+  width = 10,
+  height = 7.5,
+  dpi = 300
+)
+```
+
+### Comment for the noAD_TBI_vs_AD_TBI comparison
+
+The volcano plot shows the differences in gene expression in the hippocampus between individuals with and without AD, both with a history of TBI, after accounting for sex.
+
+Although several genes present relatively low unadjusted p-values, none remained statistically significant after Benjamini–Hochberg correction. This could be partly explained by the small sample sizes and the large number of genes tested, which limit statistical power.
+
+Judging by the trends alone, genes with positive estimated expression differences appear to reach lower p-values than those with negative estimates, suggesting a possible tendency towards increased expression of some genes in individuals with AD.
+
+However, given the absence of statistically significant results after multiple testing correction, these observations should be treated as exploratory. The results do not provide sufficient evidence to establish differential gene expression between the two groups, but they do not rule out underlying biological differences.
+
+### Pivot for for FWM
+
+```{r}
+#| eval: false
+
+long_rnaseq_df_fwm <- rnaseq_df_fwm |>
+  pivot_longer(
+    cols = -c(donor_id, group_label, sex),
+    names_to = "gene",
+    values_to = "log_expr_level"
+  )
+```
+
+### Fit linear models for FWM
+
+```{r}
+#| eval: false
+
+rnaseq_dea_fwm <- comps_df |>
+  mutate(results = map2(group1, 
+                    group2, 
+                    ~ run_differential_expression(long_rnaseq_df = long_rnaseq_df_fwm,
+                                                  group1 = .x,
+                                                  group2 = .y)
+  )
+  )
+```
+
+### Volcano plot for FWM
+
+```{r}
+#| eval: false
+
+rnaseq_volcano_subplots_fwm <- rnaseq_dea_fwm |>
+  mutate(subplot = pmap(list(results,
+                             group1,
+                             group2),
+                        \(results_df, group1, group2) 
+                        make_volcano_plot(results_df = results_df, 
+                                          group1 = group1, 
+                                          group2 = group2
+                        )
+  )
+  )
+
+rnaseq_volcano_plot_fwm <- wrap_plots(rnaseq_volcano_subplots_fwm |>
+                                        pull(subplot), 
+                                      ncol = 2, 
+                                      guides = "collect",
+                                      axis_titles = "collect") +
+  plot_annotation(title = "Differential Gene Expression in the Frontal White Matter",
+                  theme = theme(plot.title = element_text(hjust = 0.5,
+                                                          size = 20,
+                                                          face = "bold")
+                  )
+  )
+
+rnaseq_volcano_plot_fwm
+```
+
+### Plot commenting
+
+Same as before, but this time we do observe 4 genes significantly DE between AD and no dementia in patients with no TBI. Interestingly, these are all uncharacterised genes.
+
+```{r}
+ggsave(
+  filename = paste0("08_rnaseq_fwm_volcano.png"),
+  plot = rnaseq_volcano_plot_fwm,
+  path = results_dir,
+  width = 10,
+  height = 7.5,
+  dpi = 300
+)
+```

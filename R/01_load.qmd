@@ -11,11 +11,12 @@ library("here")
 library("tidyverse")
 ```
 
-## Data Folder
+## Folders' Path
 
 ```{r}
 data_dir <- here("data")
 raw_data_dir <- here("data/_raw")
+results_dir <- here("results")
 
 if (!dir.exists(data_dir)) {
   dir.create(data_dir)
@@ -23,6 +24,10 @@ if (!dir.exists(data_dir)) {
 
 if (!dir.exists(raw_data_dir)) {
   dir.create(raw_data_dir)
+}
+
+if (!dir.exists(results_dir)) {
+  dir.create(results_dir)
 }
 ```
 
