@@ -134,7 +134,7 @@ long_protein_df <- protein_df |>
   # Transforming donor_id into a string to avoid selecting it with other numeric cols
   
   select(-ends_with("ratio")) |> 
-  # Select all the absolute concentration meassures
+  # Select all the absolute concentration measures
   
   rename_with(~str_remove(.x,pattern="_[pn]g_per_mg")) |> 
   # Removing trailing _pg_per_mg or _ng_per_mg
@@ -175,48 +175,27 @@ Later, pmap() iterates over each row of this dataframe passing each cell as a va
 p_vals_hip <-
 long_protein_df |>
   filter(structure_acronym == "HIP") |> 
-  
-  nest(.by = protein) |> 
-  # creates a separate tibble for each protein.
-  
+  nest(.by = protein) |>
   mutate(results = 
-           map(.x = data, 
-               # for each protein tibble
-               
-               .f = \(df) 
-               # \(df) defines an anonymous function whose input, df, is the tibble
-               # corresponding to the protein currently being analysed.
-               
-               pmap(.l = comps_df, 
-                    # for each comparison in comps_df
+           map(.x = data,
+               .f = \(df)
+               pmap(.l = comps_df,
                     \(name, group1, group2) {
-                      
-                      #Perform the statistical test:
                       (df |>
                          filter(group_label %in% c(group1, group2)) |>
-                         # Only retain the observations belonging to 
-                         # the two groups being compared.
-                         
                          wilcox.test(concentration ~ group_label,
-                                     data = _, exact = F) |> 
-                         # test concentration changes between the two groups
-                         
-                         tidy() |> 
-                         # Converts the statistical test output into a nice tibble
-                         
+                                     data = _, exact = F) |>
+                         tidy() |>
                          mutate(comp_name = name)
-                       # add a col to keep track of the comparison made 
                       )}
                     ) |>
                  list_rbind()
                # concatenate all the comparison results from this protein into rows
                )
          ) |>
-  select(protein, results) |> 
-  # we remove the data column.
+  select(protein, results) |>
   unnest(results) |> 
-  mutate(p_adj = p.adjust(p.value, method = "BH"), .by = comp_name) 
-  #Correct for multiple testing
+  mutate(p_adj = p.adjust(p.value, method = "BH"), .by = comp_name)
 ```
 
 ```{r}
@@ -236,8 +215,10 @@ p_vals_hip |>
 pos <-  long_protein_df |>
   filter(structure_acronym == "HIP") |>
   drop_na(concentration) |>
-  summarise(start_pos = quantile(concentration, p = 0.9), # slightly higher than Q3
-            span = IQR(concentration), # the interquartile range to gauge the y-axis scale
+  summarise(start_pos = quantile(concentration, p = 0.9), 
+            # slightly higher than Q3
+            span = IQR(concentration), 
+            # the interquartile range to gauge the y-axis scale
             .by = protein)
 
 # Prepare the annotations
@@ -255,6 +236,7 @@ p_vals_hip_pos <- p_vals_hip |>
 ```{r}
 #| fig-width: 12
 #| fig-height: 9
+
 long_protein_df |>
   filter(structure_acronym == "HIP") |>
   drop_na(concentration) |>
@@ -269,10 +251,12 @@ long_protein_df |>
   stat_pvalue_manual(p_vals_hip_pos, label = "label", tip.length = 0.01,
                      inherit.aes = FALSE) +
   labs(title = "Protein Concentrations in the Hippocampus", 
-       caption = paste("AD = Alzheimer's Disease",
-                       "TBI = Traumatic Brain Injury",
-                       "p-values have been computed via wilcoxon test (approx) and corrected for multiple protein testing within group comparison",
-                       "Note: outliers have been removed for visualisation purposes",
+       caption = paste(
+         "AD = Alzheimer's Disease",
+         "TBI = Traumatic Brain Injury",
+         "p-values have been computed via wilcoxon test (approx) and 
+corrected for multiple protein testing within group comparison",
+         "Note: outliers have been removed for visualisation purposes",
                        sep = "\n")
        ) +
   theme_bw() +
@@ -310,29 +294,21 @@ p_vals_fwm <-
 long_protein_df |>
   filter(structure_acronym == "FWM") |>
   nest(.by = protein) |>
-  # a nested df with a col protein and a col data containing the dfs/tibbles
   mutate(results = 
            map(.x = data,
-               # for each protein tibble
                .f = \(df) 
                pmap(.l = comps_df,
                     # for each row in comps_df
                     \(name, group1, group2) {
                       (df |>
                          filter(group_label %in% c(group1, group2)) |>
-                         # Only retain the pairs for comparison
                          wilcox.test(concentration ~ group_label,
                                      data = _, exact = F) |>
-                         # test concentration changes between the two groups
                          tidy() |>
-                         # tidy tibble with broom
                          mutate(comp_name = name)
-                         # add a col to keep track of the comparison made 
                       )}
                     ) |>
                  list_rbind()
-                 # concatenate all the comparison results from 
-                 # this protein into rows
                )
          ) |>
   select(protein, results) |>
@@ -350,14 +326,12 @@ p_vals_fwm |>
 ```
 
 ```{r}
-# Determine where to place the significant p-value annotations in the boxplots
 
-# Calculate reference positions
 pos <-  long_protein_df |>
   filter(structure_acronym == "FWM") |>
   drop_na(concentration) |>
-  summarise(start_pos = quantile(concentration, p = 0.9), # slightly higher than Q3
-            span = IQR(concentration), # the interquartile range to gauge the y-axis scale
+  summarise(start_pos = quantile(concentration, p = 0.9),
+            span = IQR(concentration),
             .by = protein)
 
 # Prepare the annotations
@@ -389,10 +363,12 @@ long_protein_df |>
   stat_pvalue_manual(p_vals_fwm_pos, label = "label", tip.length = 0.01,
                      inherit.aes = FALSE) +
   labs(title = "Protein Concentrations in the Frontal White Matter", 
-       caption = paste("AD = Alzheimer's Disease",
-                       "TBI = Traumatic Brain Injury",
-                       "p-values have been computed via wilcoxon test (approx) and corrected for multiple protein testing within group comparison",
-                       "Note: outliers have been removed for visualisation purposes",
+       caption = paste(
+         "AD = Alzheimer's Disease",
+         "TBI = Traumatic Brain Injury",
+         "p-values have been computed via wilcoxon test (approx) 
+and corrected for multiple protein testing within group comparison",
+         "Note: outliers have been removed for visualisation purposes",
                        sep = "\n")
        ) +
   theme_bw() +
@@ -483,7 +459,6 @@ long_protein_ratios_df |>
   geom_boxplot(outliers = T) +
   scale_fill_manual(values = color_vector) +
   facet_wrap(~ protein, nrow = 4, scales = "free_y") +
-  #stat_pvalue_manual(p_vals_hip_pos, label = "label", tip.length = 0.01, inherit.aes = FALSE) +
   labs(title = "Protein Concentration Ratios in the Hippocampus", 
        caption = paste("AD = Alzheimer's Disease",
                        "TBI = Traumatic Brain Injury",
