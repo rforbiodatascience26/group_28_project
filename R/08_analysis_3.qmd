@@ -32,14 +32,7 @@ rnaseq_df_hip <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_hip_aug.csv"))
 rnaseq_df_fwm <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_fwm_aug.csv"))
 ```
 
-## Color Vector & Comparisons to make
-
-```{r}
-color_vector <- c("AD_noTBI"   = "#FDB863", 
-                  "AD_TBI"     = "#E66100",  
-                  "noAD_noTBI" = "#92C5DE",  
-                  "noAD_TBI"   = "#2166AC")
-```
+## Comparisons to make
 
 ```{r}
 comps_df <- data.frame(name = c("AD_noTBI_vs_AD_TBI",
@@ -197,6 +190,8 @@ rnaseq_dea_hip <- comps_df |>
 ### Volcano plot for HIP
 
 ```{r}
+#| eval: false
+
 rnaseq_volcano_subplots_hip <- rnaseq_dea_hip |>
   mutate(subplot = pmap(list(results,
                             group1,
@@ -248,6 +243,8 @@ However, given the absence of statistically significant results after multiple t
 ### Pivot for for FWM
 
 ```{r}
+#| eval: false
+
 long_rnaseq_df_fwm <- rnaseq_df_fwm |>
   pivot_longer(
     cols = -c(donor_id, group_label, sex),
@@ -274,6 +271,8 @@ rnaseq_dea_fwm <- comps_df |>
 ### Volcano plot for FWM
 
 ```{r}
+#| eval: false
+
 rnaseq_volcano_subplots_fwm <- rnaseq_dea_fwm |>
   mutate(subplot = pmap(list(results,
                              group1,
