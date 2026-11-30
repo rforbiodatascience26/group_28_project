@@ -164,8 +164,6 @@ make_volcano_plot <- function(results_df, group1, group2) {
 We transform the dataset into long format, keeping the four metadata columns and converting all gene columns into two new columns
 
 ```{r}
-#| eval: false
-
 long_rnaseq_df_hip <- rnaseq_df_hip |>
   pivot_longer(
     cols = -c(donor_id, group_label, sex),
@@ -177,8 +175,6 @@ long_rnaseq_df_hip <- rnaseq_df_hip |>
 ### Fit linear models for HIP across comparisons
 
 ```{r}
-#| eval: false
-
 rnaseq_dea_hip <- comps_df |>
   mutate(results = map2(group1, 
                     group2, 
@@ -192,8 +188,6 @@ rnaseq_dea_hip <- comps_df |>
 ### Volcano plot for HIP
 
 ```{r}
-#| eval: false
-
 rnaseq_volcano_subplots_hip <- rnaseq_dea_hip |>
   mutate(subplot = pmap(list(results,
                             group1,
@@ -245,8 +239,6 @@ However, given the absence of statistically significant results after multiple t
 ### Pivot for for FWM
 
 ```{r}
-#| eval: false
-
 long_rnaseq_df_fwm <- rnaseq_df_fwm |>
   pivot_longer(
     cols = -c(donor_id, group_label, sex),
@@ -258,8 +250,6 @@ long_rnaseq_df_fwm <- rnaseq_df_fwm |>
 ### Fit linear models for FWM
 
 ```{r}
-#| eval: false
-
 rnaseq_dea_fwm <- comps_df |>
   mutate(results = map2(group1, 
                     group2, 
@@ -273,8 +263,6 @@ rnaseq_dea_fwm <- comps_df |>
 ### Volcano plot for FWM
 
 ```{r}
-#| eval: false
-
 rnaseq_volcano_subplots_fwm <- rnaseq_dea_fwm |>
   mutate(subplot = pmap(list(results,
                              group1,
