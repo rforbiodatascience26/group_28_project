@@ -2,7 +2,7 @@
 
 **Project Contributors**
 
-[s263475 - Michele Spanu](https://github.com/Michele-Spanu), s - Pilar Goni, s - Roque, s - Teodora
+[s263475 - Michele Spanu](https://github.com/Michele-Spanu), s - Pilar Goni, [s2635614 - Roque Lizasoain Vallejo](https://github.com/rklv11), s - Teodora
 
 # Aging Brain: Alzheimer's Disease Transcriptomics
 

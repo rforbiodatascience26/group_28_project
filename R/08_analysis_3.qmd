@@ -107,8 +107,8 @@ run_differential_expression <- function(long_rnaseq_df, group1, group2) {
 
 #' Make Volcano Plot
 #'
-#' @param results_df tibble containing results of DEA (Differential Expression Analysis)
-#'    it contains the following cols: estimate, p.value, p_adj, significant
+#' @param results_df tibble containing results of DEA (Differential Expression 
+#'    Analysis) it contains the cols: estimate, p.value, p_adj, significant
 #' @param group1 name of the reference group in DEA
 #' @param group2 name of the compared group in DEA
 #'
@@ -182,9 +182,10 @@ long_rnaseq_df_hip <- rnaseq_df_hip |>
 rnaseq_dea_hip <- comps_df |>
   mutate(results = map2(group1, 
                     group2, 
-                    ~ run_differential_expression(long_rnaseq_df = long_rnaseq_df_hip,
-                                                  group1 = .x,
-                                                  group2 = .y)
+                    ~ run_differential_expression(
+                      long_rnaseq_df = long_rnaseq_df_hip,
+                      group1 = .x,
+                      group2 = .y)
                     )
          )
 ```
@@ -263,9 +264,10 @@ long_rnaseq_df_fwm <- rnaseq_df_fwm |>
 rnaseq_dea_fwm <- comps_df |>
   mutate(results = map2(group1, 
                     group2, 
-                    ~ run_differential_expression(long_rnaseq_df = long_rnaseq_df_fwm,
-                                                  group1 = .x,
-                                                  group2 = .y)
+                    ~ run_differential_expression(
+                      long_rnaseq_df = long_rnaseq_df_fwm,
+                      group1 = .x,
+                      group2 = .y)
   )
   )
 ```
@@ -292,7 +294,8 @@ rnaseq_volcano_plot_fwm <- wrap_plots(rnaseq_volcano_subplots_fwm |>
                                       ncol = 2, 
                                       guides = "collect",
                                       axis_titles = "collect") +
-  plot_annotation(title = "Differential Gene Expression in the Frontal White Matter",
+  plot_annotation(title = "Differential Gene Expression in the Frontal White 
+Matter",
                   theme = theme(plot.title = element_text(hjust = 0.5,
                                                           size = 20,
                                                           face = "bold")

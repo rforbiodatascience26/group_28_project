@@ -209,9 +209,9 @@ subplot_gene_var_fwm <-
 plot_gene_var_expr <- (subplot_gene_var_hip +
                           subplot_gene_var_fwm) +
   plot_annotation(title = "Distribution of Gene-Expression Variance",
-                  caption = "For visualisation purposes, 
-the log10(variance+0.01) has been taken. The 0.01 is a 
-pseudocount to avoid log10(0).",
+                  caption = "For visualisation purposes, the 
+log10(variance+0.01) has been taken. The 0.01 is a pseudocount to avoid 
+log10(0).",
                   theme = theme(plot.title = element_text(hjust = 0.5,
                                                           face = "bold",
                                                           size = 20),
@@ -237,7 +237,7 @@ ggsave(
 
 Both distributions are very similar and strongly right-skewed, with most genes presenting relatively low variance and a small proportion presenting extremely high variance.
 
-There is no clear natural cutoff in either histogram, but we could choose the 0.01 threshold because includes the big peak on the left, which represents low-variance genes.
+There is no clear natural cutoff in either histogram, but we could choose the 0.02 threshold because includes the big peak on the left, which represents low-variance genes.
 
 ## RNA-Seq data - exploratory analysis (PCA)
 
