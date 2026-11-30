@@ -17,7 +17,7 @@ Data paths:
 data_dir <- here("data")
 ```
 
-## Files to be used
+## File Loading
 
 ```{r}
 #| message: false
@@ -30,11 +30,11 @@ rnaseq_df_hip <- read_csv(str_c(data_dir,"/03_rnaseq_data_hip_clean.csv.gz"), la
 rnaseq_df_fwm <- read_csv(str_c(data_dir,"/03_rnaseq_data_fwm_clean.csv.gz"), lazy=TRUE)
 ```
 
-## Add group label
+## Group label Augmentation
 
 We divide all the samples into 4 groups indicating their medical status.
 
-### Generate groups for coloring
+### Generate groups of interest
 
 ```{r}
 donor_df <- donor_df |>
@@ -50,12 +50,15 @@ Remember that we are classifying donors according to their history of TBI with l
 
 ### Add groups to protein_df
 
+Creating a lookup table to allow matching of each donor ID to its group.
+
 ```{r}
 groups_lookup <- donor_df |>  
-  #this lookup table allows to match each donor ID with its group
   select(donor_id, group_label) |>
   distinct()
+```
 
+```{r}
 protein_df <- protein_df |>
   inner_join(groups_lookup, by = "donor_id")
 ```
@@ -64,42 +67,32 @@ protein_df <- protein_df |>
 
 ```{r}
 rnaseq_df_hip <- rnaseq_df_hip |>
-  inner_join(groups_lookup, by = "donor_id") |>
-  relocate(group_label, .after = structure_acronym)
+  inner_join(groups_lookup, by = "donor_id")
 ```
 
 ```{r}
 rnaseq_df_fwm <- rnaseq_df_fwm |>
-  inner_join(groups_lookup, by = "donor_id") |>
-  relocate(group_label, .after = structure_acronym)
+  inner_join(groups_lookup, by = "donor_id")
 ```
 
-## Add sex column
+## Add sex column to rnaseq_dfs
 
 ```{r}
 sex_lookup <- donor_df |>  
-  select(donor_id, sex) |>
-  distinct()
-```
-
-```{r}
-protein_df <- protein_df |>
-  inner_join(sex_lookup, by = "donor_id")
+  select(donor_id, sex)
 ```
 
 ```{r}
 rnaseq_df_hip <- rnaseq_df_hip |>
   inner_join(sex_lookup, by = "donor_id") |>
-  relocate(group_label, .after = structure_acronym)
+  relocate(c(group_label, sex), .after = donor_id)
 ```
 
 ```{r}
 rnaseq_df_fwm <- rnaseq_df_fwm |>
   inner_join(sex_lookup, by = "donor_id") |>
-  relocate(group_label, .after = structure_acronym)
+  relocate(c(group_label, sex), .after = donor_id)
 ```
-
-## Next augmentation:
 
 ## Write augmented files
 
