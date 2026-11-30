@@ -7,27 +7,44 @@ format: html
 
 ```{r}
 #| message: false
+#| warning: false
+
 library("here")
-library("tidyverse")
+library("purrr")
 library("quarto")
 ```
 
-### Script paths
+### Scripts paths
 
 ```{r}
-scripts_dir <- here("R")
+scripts <- c("R/01_load.qmd",
+             "R/02_explore.qmd",
+             "R/03_clean.qmd",
+             "R/04_augment.qmd",
+             "R/05_describe.qmd",
+             "R/06_analysis_1.qmd",
+             "R/07_analysis_2.qmd",
+             "R/08_analysis_3.qmd")
+
+scripts <- map(scripts, here)
 ```
 
 ### Run full pipeline
 
 ```{r}
+#| echo: false
+
+output_folder <- here("results/quarto_htmls")
+
+if (!dir.exists(output_folder)) {
+  dir.create(output_folder)
+}
+
 # Render each script in order 
-quarto_render(here("R/01_load.qmd"))
-quarto_render(here("R/02_explore.qmd"))
-quarto_render(here("R/03_clean.qmd"))
-quarto_render(here("R/04_augmentation.qmd"))
-quarto_render(here("R/05_describe.qmd"))
-quarto_render(here("R/06_analysis_1.qmd"))
-quarto_render(here("R/07_analysis_2.qmd"))
-quarto_render(here("R/08_analysis_3.qmd"))
+map(scripts, ~quarto_render(.x, 
+                            quarto_args = c("--output-dir", 
+                                            output_folder
+                                            )
+                            )
+    )
 ```
