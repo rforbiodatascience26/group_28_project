@@ -19,11 +19,11 @@ library("tidyverse")
 # Define path to the data folder
 data_dir <- here("data")
 
-# Load the three augmented datasets
-donor_df   <- read_csv(str_c(data_dir, "/04_donor_metadata_aug.csv"))
-protein_df <- read_csv(str_c(data_dir, "/04_protein_data_aug.csv"))
-rnaseq_df  <- read_csv(str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"), 
-                       lazy = TRUE)
+# Load the augmented datasets generated in 04_augmentation
+donor_df      <- read_csv(str_c(data_dir, "/04_donor_metadata_aug.csv"))
+protein_df    <- read_csv(str_c(data_dir, "/04_protein_data_aug.csv"))
+rnaseq_df_hip <- read_csv(str_c(data_dir, "/04_rnaseq_data_hip_aug.csv"))
+rnaseq_df_fwm <- read_csv(str_c(data_dir, "/04_rnaseq_data_fwm_aug.csv"))
 ```
 
 ## Data Description
@@ -31,15 +31,16 @@ rnaseq_df  <- read_csv(str_c(data_dir, "/04_rnaseq_data_aug.csv.gz"),
 After cleaning and filtering in 03_clean, the three final datasets have the following dimensions:
 
 ```{r}
-# Summary table comparing total rows, columns, and unique donors across datasets
+# Summary table comparing total rows, columns, and unique donors across all four datasets
 tibble(
-  dataset = c("Donor metadata", "Protein data", "RNA-seq data"),
-  total_rows = c(nrow(donor_df), nrow(protein_df), nrow(rnaseq_df)),
-  total_cols = c(ncol(donor_df), ncol(protein_df), ncol(rnaseq_df)),
+  dataset = c("Donor metadata", "Protein data", "RNA-seq data (HIP)", "RNA-seq data (FWM)"),
+  total_rows = c(nrow(donor_df), nrow(protein_df), nrow(rnaseq_df_hip), nrow(rnaseq_df_fwm)),
+  total_cols = c(ncol(donor_df), ncol(protein_df), ncol(rnaseq_df_hip), ncol(rnaseq_df_fwm)),
   unique_donors = c(
-    n_distinct(donor_df$donor_id),
-    n_distinct(protein_df$donor_id),
-    n_distinct(rnaseq_df$donor_id)
+    donor_df |> pull(donor_id) |> n_distinct(),
+    protein_df |> pull(donor_id) |> n_distinct(),
+    rnaseq_df_hip |> pull(donor_id) |> n_distinct(),
+    rnaseq_df_fwm |> pull(donor_id) |> n_distinct()
   )
 )
 ```
@@ -142,8 +143,11 @@ protein_df |>
 c\) RNA-seq data
 
 ```{r}
-# Count RNA-seq tissue samples by study group and brain region (FWM vs HIP)
-rnaseq_counts <- rnaseq_df |>
+# Combine sample metadata from HIP and FWM to count samples by group and brain region
+rnaseq_counts <- bind_rows(
+  rnaseq_df_hip |> select(donor_id, group_label) |> mutate(structure_acronym = "HIP"),
+  rnaseq_df_fwm |> select(donor_id, group_label) |> mutate(structure_acronym = "FWM")
+) |>
   count(group_label, structure_acronym) |>
   pivot_wider(
     names_from = structure_acronym,
@@ -166,20 +170,20 @@ rnaseq_counts |>
 ```
 
 ```{r}
-# Summarize gene count and check for any NAs in the RNA-seq dataset
+# Summarize sample count, number of genes, and total NAs for each RNA-seq dataset
 tibble(
-  total_samples = nrow(rnaseq_df),
-  total_cols = ncol(rnaseq_df),
-  n_genes = ncol(rnaseq_df) - 3, # excl donor_id, structure_acronym, group_label
-  total_na = sum(is.na(rnaseq_df))
+  region = c("HIP", "FWM"),
+  total_samples = c(nrow(rnaseq_df_hip), nrow(rnaseq_df_fwm)),
+  total_cols = c(ncol(rnaseq_df_hip), ncol(rnaseq_df_fwm)),
+  n_genes = c(ncol(rnaseq_df_hip) - 3, ncol(rnaseq_df_fwm) - 3), # excluding donor_id, group_label, sex
+  total_na = c(sum(is.na(rnaseq_df_hip)), sum(is.na(rnaseq_df_fwm)))
 )
 ```
 
 ```{r}
-# View the first 6 columns
-glimpse(rnaseq_df[, 1:6])
+# View the first 6 columns of HIP and FWM (3 metadata cols + first 3 genes)
+glimpse(rnaseq_df_hip[, 1:6])
+glimpse(rnaseq_df_fwm[, 1:6])
 ```
 
-The preview confirms that rnaseq_df has 149 tissue-sample rows, starting with the three sample identifiers (donor_id, structure_acronym, and group_label), where the same donor can appear twice if both HIP and FWM samples are present.
-
-The remaining columns contain numeric (dbl) normalized FPKM expression values, including many zeros as expected for lowly expressed or unexpressed genes.
+The previews confirm that both RNA-seq datasets (HIP and FWM) start with three sample-level columns (donor_id, group_label, and sex), followed by numeric (dbl) filtered and normalized gene expression values for each retained gene.
