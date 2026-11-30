@@ -4,197 +4,35 @@ format: html
 editor: visual
 ---
 
-
 ## Library Loading
 
 ```{r}
 #| message: false
 library("here")
 library("tidyverse")
+library("matrixStats")
 library("broom")
 library("cowplot")
 library("patchwork")
 library("ggrepel")
 ```
 
-## Data paths:
+## File Loading & Data Paths
 
 ```{r}
 data_dir <- here("data")
-
 results_dir <- here("results")
-
-if (!dir.exists(results_dir)) {
-  dir.create(results_dir)
-}
 ```
-
-## Files to be used
 
 ```{r}
 #| message: false
 
+rnaseq_df_hip <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_hip_aug.csv"))
 
-rnaseq_df_hip <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_hip_aug.csv"), 
-                      lazy = TRUE)
-
-rnaseq_df_fwm <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_fwm_aug.csv"), 
-                          lazy = TRUE)
-
-donor_df <- read_csv(file = str_c(data_dir, "/04_donor_metadata_aug.csv"))
+rnaseq_df_fwm <- read_csv(file = str_c(data_dir, "/04_rnaseq_data_fwm_aug.csv"))
 ```
 
-## RNA-Seq data - filtering
-
-### Histograms intended to justify the expression threshold selected during data cleaning (03_clean.qmd).
-
-```{r}
-#| eval: false
-
-
-old_rnaseq_df <- read_csv(str_c(data_dir, "/03_rnaseq_data_clean.csv.gz"), 
-                          lazy = TRUE)
-
-p1 <-
-old_rnaseq_df |>
-  mutate(donor_id = as.character(donor_id)) |>
-  filter(structure_acronym == "HIP") |>
-  select(where(is.numeric)) |>
-  colMeans(na.rm = TRUE) |>
-  as_tibble() |>
-  rename(mean = value) |>
-  ggplot(aes(x=log10(mean+0.01))) +
-  geom_histogram(bins = 100) +
-  geom_vline(xintercept = -1, colour = "red") +
-  theme_bw()
-
-
-p2 <- 
-old_rnaseq_df |>
-  mutate(donor_id = as.character(donor_id)) |>
-  filter(structure_acronym == "FWM") |>
-  select(where(is.numeric)) |>
-  colMeans(na.rm = TRUE) |>
-  as_tibble() |>
-  rename(mean = value) |>
-  ggplot(aes(x=log10(mean+0.01))) +
-  geom_histogram(bins = 100) +
-  geom_vline(xintercept = -1, colour = "red") +
-  theme_bw()
-```
-
-```{r}
-
-p_f <- p1 + p2
-```
-
-```{r}
-ggsave(plot = p_f
-  filename = "07_threshold_selection_histograms.png",
-  path = results_dir,
-  width = 8, height = 4, dpi = 300
-)
-```
-
-### Histograms intended to justify the variance threshold selected during data cleaning (03_clean.qmd).
-
-```{r}
-variance_threshold <- 0.1
-
-p_var_hip <- rnaseq_df_hip |>
-  select(-c(donor_id, structure_acronym, group_label, sex)) |>
-  summarise(across(everything(), ~ var(.x, na.rm = TRUE))) |>
-  pivot_longer(everything(),
-               names_to = "gene",
-               values_to = "variance") |>
-  ggplot(aes(x = log10(variance + 0.01))) +
-  geom_histogram(bins = 100) +
-  geom_vline(xintercept = log10(variance_threshold + 0.01),
-             colour = "red") +
-  labs(title = "HIP",
-       x = "log10(Variance + 0.01)",
-       y = "Number of genes") +
-  theme_bw()
-
-p_var_fwm <- rnaseq_df_fwm |>
-  select(-c(donor_id, structure_acronym, group_label, sex)) |>
-  summarise(across(everything(), ~ var(.x, na.rm = TRUE))) |>
-  pivot_longer(everything(),
-               names_to = "gene",
-               values_to = "variance") |>
-  ggplot(aes(x = log10(variance + 0.01))) +
-  geom_histogram(bins = 100) +
-  geom_vline(xintercept = log10(variance_threshold + 0.01),
-             colour = "red") +
-  labs(title = "FWM",
-       x = "log10(Variance + 0.01)",
-       y = "Number of genes") +
-  theme_bw()
-
-p_var <- p_var_hip + p_var_fwm
-
-p_var
-
-ggsave(
-  plot = p_var,
-  filename = "07_variance_selection_histograms.png",
-  path = results_dir,
-  width = 8, height = 4, dpi = 300
-)
-```
-Both distributions are very similar and strongly right-skewed, with most genes presenting relatively low variance and a small proportion presenting extremely high variance.
-
-There is no clear natural cutoff in either histogram, but we could choose the 0.1 theshold because it represents low variance genes while not removing an excesive ammount of instances.
-
-## RNA-Seq data - exploratory:
-
-Creating a subset – TAKE OUT AFTER IT RUNS CORRECTLY.
-
-```{r}
-rnaseq_df_new <- rnaseq_df |>
-  select(1:30)
-```
-
-Filtering to have only Hippocampus.
-
-```{r}
-rnaseq_hip_df <- rnaseq_df_new |>
-  filter(structure_acronym == "HIP") 
-```
-
-Filtering to have only the genes and their expressions.
-
-```{r}
-gene_data <- rnaseq_hip_df |>
-  select(-c(donor_id, structure_acronym, group_label)) |>
-  select(where(\(col) var(col) > 0))
-```
-
-We perform PCA of the data.
-
-```{r}
-hip_pca <- gene_data |>
-  prcomp(scale = TRUE)
-```
-
-We augment the data.
-
-```{r}
-hip_pca_augmented <- hip_pca |>
-  augment(rnaseq_hip |>
-            select(donor_id, group_label)) |>
-  rename_with(
-    .fn = ~ str_remove(.x, "^\\.fitted"),
-    .cols = starts_with(".fittedPC")
-  )
-```
-
-We extract the % of explained variance by each PC from *hip_pca*.
-
-```{r}
-hip_pca_explained_var <- hip_pca |>
-  tidy(matrix = "eigenvalues")
-```
+## Color Vector
 
 ```{r}
 color_vector <- c("AD_noTBI"   = "#FDB863", 
@@ -203,38 +41,267 @@ color_vector <- c("AD_noTBI"   = "#FDB863",
                   "noAD_TBI"   = "#2166AC")
 ```
 
+## RNA-Seq data - QC analysis
+
+### Lowly-expressed genes
+
+Histograms to explore and set a reasonable threshold for lowly expressed genes to further filter the data in the cleaning step (03_clean.qmd).
+
 ```{r}
-hip_pca_augmented |>
-  ggplot(mapping = aes(x = PC1,
-                       y = PC2,
-                       colour = group_label)) +
-  geom_point(size = 1.5) +
-  scale_colour_manual(values = color_vector,
-                      labels = c("AD_noTBI"   = "AD without TBI",
-                                 "AD_TBI"     = "AD with TBI",
-                                 "noAD_noTBI" = "No AD without TBI",
-                                 "noAD_TBI"   = "No AD with TBI"))
+#| message: false
+#| eval: false
+
+unfiltered_rnaseq_df <- read_csv(str_c(data_dir, "/03_rnaseq_data_clean.csv.gz"),
+                                 lazy = TRUE)
 ```
 
 ```{r}
+#| eval: false
+
+low_expression_threshold <- 0.1
+```
+
+Hippocampus subplot
+
+```{r}
+#| eval: false
+
+subplot_gene_mean_expr_hip <-
+  unfiltered_rnaseq_df |>
+  filter(structure_acronym == "HIP") |>
+  select(-c(donor_id, structure_acronym),
+         where(is.numeric)) |>
+  colMeans(na.rm = TRUE) |>
+  as_tibble() |>
+  rename(mean = value) |>
+  
+  ggplot(aes(x = log10(mean + 0.01))) +
+  geom_histogram(bins = 100) +
+  geom_vline(xintercept = log10(low_expression_threshold + 0.01), 
+             colour = "red") +
+  labs(title = "Hippocampus") +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5))
+```
+
+FWM subplot
+
+```{r}
+#| eval: false
+
+subplot_gene_mean_expr_fwm <- 
+  unfiltered_rnaseq_df |>
+  filter(structure_acronym == "FWM") |>
+  select(-c(donor_id, structure_acronym),
+         where(is.numeric)) |>
+  colMeans(na.rm = TRUE) |>
+  as_tibble() |>
+  rename(mean = value) |>
+  
+  ggplot(aes(x = log10(mean + 0.01))) +
+  geom_histogram(bins = 100) +
+  geom_vline(xintercept = log10(low_expression_threshold + 0.01),
+             colour = "red") +
+  labs(title = "Frontal White Matter") +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5))
+```
+
+```{r}
+#| eval: false
+
+plot_gene_mean_expr <- (subplot_gene_mean_expr_hip +
+                          subplot_gene_mean_expr_fwm) +
+  plot_annotation(title = "Distribution of Mean Gene Expression",
+                  caption = "For visualisation purposes, the log10(mean +0.01) has been taken. The 0.01 is a pseudocount to avoid log10(0).",
+                  theme = theme(plot.title = element_text(hjust = 0.5,
+                                                          face = "bold",
+                                                          size = 20),
+                                plot.caption = element_text(hjust = 0)
+                                )
+                  ) +
+  plot_layout(axes = "collect", axis_titles = "collect") &
+  labs(y = "Gene Count")
+
+plot_gene_mean_expr
+```
+
+```{r}
+#| eval: false
+
+ggsave(
+  plot = plot_gene_mean_expr,
+  filename = "07_threshold_selection_histograms.png",
+  path = results_dir,
+  width = 8, height = 4, dpi = 300
+)
+```
+
+### Low-variance genes
+
+Histograms to explore and set a reasonable threshold for low-variance (costant) genes to further filter the data in the cleaning step (*03_clean.qmd*). An example of such genes are housekeeping genes.
+
+```{r}
+#| eval: false
+
+variance_threshold = 0.02
+```
+
+Hippocampus subplot
+
+```{r}
+#| eval: false
+
+subplot_gene_var_hip <-
+  unfiltered_rnaseq_df |>
+  filter(structure_acronym == "HIP") |>
+  select(-c(donor_id, structure_acronym),
+         where(is.numeric)) |>
+  as.matrix() |>
+  colVars(na.rm = TRUE, useNames = TRUE) |>
+  enframe(name = "gene", value = "variance") |>
+  # trasforms a named vector into the relative data.frame
+  
+  ggplot(aes(x = log10(variance + 0.01))) +
+  geom_histogram(bins = 100) +
+  geom_vline(xintercept = log10(variance_threshold + 0.01),
+             colour = "red") +
+  labs(title = "Hippocampus") +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5))
+
+# Note: matrixStats::colVars was used in place of
+# summarise(across(everything(), ~ var(.x, na.rm = TRUE)))
+# to speed up the calculations
+
+# tibble::enframe here substitutes
+# pivot_longer(everything(), names_to = "gene", values_to = "variance")
+```
+
+FWM subplot
+
+```{r}
+#| eval: false
+
+subplot_gene_var_fwm <-
+  unfiltered_rnaseq_df |>
+  filter(structure_acronym == "FWM") |>
+  select(-c(donor_id, structure_acronym),
+         where(is.numeric)) |>
+  as.matrix() |>
+  colVars(na.rm = TRUE, useNames = TRUE) |>
+  enframe(name = "gene", value = "variance") |>
+  
+  ggplot(aes(x = log2(variance + 0.01))) +
+  geom_histogram(bins = 100) +
+  geom_vline(xintercept = log2(variance_threshold + 0.01),
+             colour = "red") +
+  labs(title = "Frontal White Matter") +
+  theme_bw() +
+  theme(plot.title = element_text(hjust = 0.5))
+```
+
+```{r}
+#| eval: false
+
+plot_gene_var_expr <- (subplot_gene_var_hip +
+                          subplot_gene_var_fwm) +
+  plot_annotation(title = "Distribution of Gene-Expression Variance",
+                  caption = "For visualisation purposes, the log10(variance+0.01) has been taken. The 0.01 is a pseudocount to avoid log10(0).",
+                  theme = theme(plot.title = element_text(hjust = 0.5,
+                                                          face = "bold",
+                                                          size = 20),
+                                plot.caption = element_text(hjust = 0)
+                  )
+  ) +
+  plot_layout(axes = "collect", axis_titles = "collect") &
+  labs(y = "Gene Count")
+
+plot_gene_var_expr
+```
+
+```{r}
+#| eval: false
+
+ggsave(
+  plot = plot_gene_var_expr,
+  filename = "07_variance_selection_histograms.png",
+  path = results_dir,
+  width = 8, height = 4, dpi = 300
+)
+```
+
+Both distributions are very similar and strongly right-skewed, with most genes presenting relatively low variance and a small proportion presenting extremely high variance.
+
+There is no clear natural cutoff in either histogram, but we could choose the 0.01 threshold because includes the big peak on the left, which represents low-variance genes.
+
+## RNA-Seq data - exploratory analysis (PCA)
+
+Creating a subset for testing.
+
+```{r}
+#| eval: false
+
+rnaseq_df_hip <- rnaseq_df_hip |>
+  select(1:200) |>
+  slice_head(50)
+```
+
+Retaining only gene expression.
+
+```{r}
+gene_data <- rnaseq_df_hip |>
+  select(-c(donor_id, group_label, sex))
+```
+
+We perform PCA of the data.
+
+```{r}
+rnaseq_pca_hip <- gene_data |>
+  prcomp(scale = FALSE)
+```
+
+We augment the data.
+
+```{r}
+rnaseq_pca_hip_augmented <- rnaseq_pca_hip |>
+  augment(rnaseq_df_hip |>
+            select(donor_id, group_label, sex)) |>
+  rename_with(
+    .fn = ~ str_remove(.x, "^\\.fitted"),
+    .cols = starts_with(".fittedPC")
+  )
+```
+
+We extract the percentage of explained variance by each PC from *hip_pca*.
+
+```{r}
+rnaseq_pca_hip_explained_var <- rnaseq_pca_hip |>
+  tidy(matrix = "eigenvalues")
+```
+
+Plotting the 4 pairs of top PCs
+
+```{r}
 #| fig-width: 10
-#| fig-height: 8
-hip_pca_pairs <- bind_rows(
-  hip_pca_augmented |>
+#| fig-height: 6
+
+rnaseq_pca_hip_pairs <- bind_rows(
+  rnaseq_pca_hip_augmented |>
     select(group_label, x = PC1, y = PC2) |>
-    mutate(comparison = "PC1 vs PC2"),
-  hip_pca_augmented |>
+    mutate(comparison = "x:PC1 vs y:PC2"),
+  rnaseq_pca_hip_augmented |>
     select(group_label, x = PC3, y = PC4) |>
-    mutate(comparison = "PC3 vs PC4"),
-  hip_pca_augmented |>
+    mutate(comparison = "x:PC3 vs y:PC4"),
+  rnaseq_pca_hip_augmented |>
     select(group_label, x = PC5, y = PC6) |>
-    mutate(comparison = "PC5 vs PC6"),
-  hip_pca_augmented |>
+    mutate(comparison = "x:PC5 vs y:PC6"),
+  rnaseq_pca_hip_augmented |>
     select(group_label, x = PC7, y = PC8) |>
-    mutate(comparison = "PC7 vs PC8")
+    mutate(comparison = "x:PC7 vs y:PC8")
 )
 
-hip_pca_pairs |>
+rnaseq_pca_hip_pairs |>
   ggplot(mapping = aes(x = x,
                        y = y,
                        colour = group_label)) +
@@ -245,213 +312,54 @@ hip_pca_pairs |>
                                  "noAD_noTBI" = "No AD without TBI",
                                  "noAD_TBI"   = "No AD with TBI")) +
   facet_wrap(~ comparison, ncol = 2, scales = "free") +
-  theme_minimal_grid(12) 
-### Inspect significant values for HIP
-
-significant_genes <- gene_results |>
-  filter(p_adj < 0.05) |>
-  arrange(p_adj)
-
-significant_genes
-```
-
-
-## RNA-Seq data - analysis 1
-
-### Comparisons to make
-
-```{r}
-comps_df <- data.frame(name = c("AD_noTBI_vs_AD_TBI",
-                                "noAD_noTBI_vs_noAD_TBI",
-                                "noAD_TBI_vs_AD_TBI",
-                                "noAD_noTBI_vs_AD_noTBI"),
-                       
-                       group1 = c("AD_noTBI", "noAD_noTBI",
-                                  "noAD_TBI", "noAD_noTBI"),
-                       
-                       group2 = c("AD_TBI", "noAD_TBI",
-                                  "AD_TBI", "AD_noTBI")
-                       )
-```
-
-```{r}
-# Select the comparison to perform
-comparison <- comps_df |>
-  filter(name == "noAD_TBI_vs_AD_TBI")
-
-group1 <- comparison$group1
-group2 <- comparison$group2
-```
-
-### Pivot for for HIP
-
-We transform the dataset into long format, keeping the four metadata columns and converting all gene columns into two new columns
-
-```{r}
-head(rnaseq_df_hip[, 1:10])
-```
-
-```{r}
-long_rnaseq_df <- rnaseq_df_hip |>
-  pivot_longer(
-    cols = -c(donor_id, structure_acronym, group_label, sex),
-    names_to = "gene",
-    values_to = "expr_level"
+  theme_minimal_grid(12) +
+  theme(strip.text = element_text(hjust = 0.5, 
+                                  face = "bold", 
+                                  size = 12)
   )
 ```
 
-### Fit linear models for HIP
+### Plot Comment
+
+PC2 and PC1 seem to partly separate AD_noTBI from AD_TBI.
+
+PC4 seems to partly discern between AD and noAD
+
+But, overall, no neat clustering of the groups along the major axes of data variability.
 
 ```{r}
-gene_results <- long_rnaseq_df |>
-  
-  filter(group_label %in% c(group1, group2)) |> #retain only the two groups of interest
-  
-  mutate(group_label = factor(group_label, #establish group1 as the reference group
-                              levels = c(group1, group2))) |>
-  
-  filter(n_distinct(expr_level, na.rm = TRUE) > 1, .by = gene) |> # remove genes with constant expression before fitting the models. For these genes there is no variation, so the linear model cannot calculate a valid p-value.
-  
-  nest(.by = gene) |> #Creates a separate tibble containing all the observations for each gene.
-  
-  # Fit the linear model
-  mutate(results = map(data, \(df) { 
+#| fig-width: 10
+#| fig-height: 6
 
-    lm(expr_level ~ group_label + sex, data = df) |> 
-      
-      tidy() |> # converts the model output into a tibble.
-      
-      filter(startsWith(term, "group_label")) #retain only the row corresponding to group membership.
-
-  })) |>
-  select(gene, results) |>
-  
-  unnest(results) |>
-  
-  select(gene, estimate, p.value) |>
-  
-  mutate(p_adj = p.adjust(p.value, method = "BH")) #apply the Benjamini–Hochberg correction across all gene p-values for this comparison.
-```
-
-```{r}
-head(gene_results, 10)
-
-```
-
-
-### Volcano plot for HIP
-
-```{r}
-# Create a column indicating whether each gene survived multiple testing correction.
-gene_results <- gene_results |>
-  mutate(significant = p_adj < 0.05)
-
-
-# Select the ten most significant genes to label.
-top_genes <- gene_results |>
-  filter(significant) |>
-  slice_min(p_adj, n = 10, with_ties = FALSE)
-
-
-# Generate the volcano plot.
-volcano_plot <- gene_results |>
-  ggplot(aes(x = estimate, 
-             y = -log10(p.value),
-             colour = significant)) +
-
-  geom_point(alpha = 0.5, size = 1.5) +
-
-  geom_vline(xintercept = 0, linetype = "dashed") +
-
-  geom_text_repel(data = top_genes,
-                  aes(label = gene),
-                  max.overlaps = Inf) +
-
-  scale_colour_manual(
-    values = c("TRUE" = "red", "FALSE" = "grey70"),
-    labels = c("TRUE" = "Significant",
-               "FALSE" = "Not significant")
-  ) +
-
-  labs(
-    title = "Differential Gene Expression in the Hippocampus",
-    subtitle = paste(group2, "vs", group1),
-    x = "Estimated expression difference (FPKM)",
-    y = "-log10(p-value)",
-    colour = "BH correction"
-  ) +
-
-  theme_bw()
-
-volcano_plot
-```
-
-```{r}
-ggsave(
-  filename = paste0("07_rnaseq_hip_", comparison$name, "_volcano.png"), # Name automatically adapts to the comparison
-  plot = volcano_plot,
-  path = results_dir,
-  width = 10,
-  height = 7,
-  dpi = 300
+rnaseq_pca_hip_pairs <- bind_rows(
+  rnaseq_pca_hip_augmented |>
+    select(sex, x = PC1, y = PC2) |>
+    mutate(comparison = "x:PC1 vs y:PC2"),
+  rnaseq_pca_hip_augmented |>
+    select(sex, x = PC3, y = PC4) |>
+    mutate(comparison = "x:PC3 vs y:PC4"),
+  rnaseq_pca_hip_augmented |>
+    select(sex, x = PC5, y = PC6) |>
+    mutate(comparison = "x:PC5 vs y:PC6"),
+  rnaseq_pca_hip_augmented |>
+    select(sex, x = PC7, y = PC8) |>
+    mutate(comparison = "x:PC7 vs y:PC8")
 )
+
+rnaseq_pca_hip_pairs |>
+  ggplot(mapping = aes(x = x,
+                       y = y,
+                       colour = sex)) +
+  geom_point(size = 1.5) +
+  scale_colour_discrete(labels = c("F" = "Female", "M" = "Male")) +
+  facet_wrap(~ comparison, ncol = 2, scales = "free") +
+  theme_minimal_grid(12) +
+  theme(strip.text = element_text(hjust = 0.5, 
+                                  face = "bold", 
+                                  size = 12)
+  )
 ```
 
-### Coment for the noAD_TBI_vs_AD_TBI comparison
+### Plot Comment
 
-The volcano plot shows the differences in gene expression in the hippocampus between individuals with and without AD, both with a history of TBI, after accounting for sex.
-
-Although several genes present relatively low unadjusted p-values, none remained statistically significant after Benjamini–Hochberg correction. This could be partly explained by the small sample sizes and the large number of genes tested, which limit statistical power.
-
-Judging by the trends alone, genes with positive estimated expression differences appear to reach lower p-values than those with negative estimates, suggesting a possible tendency towards increased expression of some genes in individuals with AD.
-
-However, given the absence of statistically significant results after multiple testing correction, these observations should be treated as exploratory. The results do not provide sufficient evidence to establish differential gene expression between the two groups, but they do not rule out underlying biological differences.
-
-### Pivot for for FWM
-
-### Fit linear models for FWM
-
-### Inspect significant values for FWM
-
-### Volcano plot for FWM
-
-## RNA-Seq data - analysis 2
-
-## IGNORE FOR NOW
-
-```{r}
-rnaseq_df <- 
-rnaseq_df |>
-  inner_join(donor_df |> select(donor_id, sex),
-             by = join_by(donor_id)) |>
-  relocate(sex, .after = group_label)
-
-library("glmnet")
-```
-
-```{r}
-
-colnames(rnaseq_df)
-x <- 
-rnaseq_df |>
-  filter(group_label %in% c("AD_noTBI", "noAD_noTBI") & 
-           structure_acronym == "HIP") |>
-  select(-donor_id, -structure_acronym) |>
-  model.matrix(group_label ~ ., data = _)
-```
-
-```{r}
-y <- rnaseq_df |>
-  filter(group_label %in% c("AD_noTBI", "noAD_noTBI") & 
-           structure_acronym == "HIP") |>
-  pull(group_label)
-```
-
-```{r}
-set.seed(1234)
-cv.fit <- cv.glmnet(x, y, alpha = 1, )
-```
-
-```{r}
-plot(cv.fit)
-```
+PC5 and PC6 seem to be catching variability generated by sex differences.
