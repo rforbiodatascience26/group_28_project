@@ -1,6 +1,6 @@
 ---
 title: "Aging Brain: Alzheimer's Disease Transcriptomics"
-author: "Michele Spanu (s263475), Pilar Goni (s263489), Roque (s263514), Teodora (s26)"
+author: "Michele Spanu (s263475), Pilar Goni (s263489), Roque Lizasoain Vallejo (s263514), Teodora Ruso Vidal (s263487)"
 format:
   revealjs:
     theme: simple
@@ -9,7 +9,7 @@ format:
     slide-number: true
     transition: fade
     embed-resources: true
-    tittle-slide-sttributes:
+    title-slide-attributes:
       data-background-image: "backgrounds/bg1.png"
 execute:
   echo: false
@@ -193,7 +193,7 @@ No significant differences after multiple-testing correction.
 knitr::include_graphics(here("results/06_prot_ratios_hip_boxplot.png"))
 ```
 
-- Higher pTau/Tau in AD compared with noAD among donors with TBI (adjusted p = 0.0052).
+Higher pTau/Tau in AD compared with noAD among donors with TBI (adjusted p = 0.0052).
 
 :::
 
@@ -208,7 +208,7 @@ knitr::include_graphics(here("results/06_prot_ratios_hip_boxplot.png"))
 knitr::include_graphics(here("results/06_prot_ratios_fwm_boxplot.png"))
 ```
 
-- No significant differences for either ratio.
+No significant differences for either ratio.
 
 :::
 
@@ -223,7 +223,7 @@ knitr::include_graphics(here("results/06_prot_ratios_fwm_boxplot.png"))
 **Hippocampus**
 
 ```{r}
-#| out-width: "100%"
+#| out-width: "130%"
 #| out-height: "auto"
 #| fig-align: center
 knitr::include_graphics(here("results/07_rnaseq_hip_PCA_groups.png"))
@@ -236,7 +236,7 @@ knitr::include_graphics(here("results/07_rnaseq_hip_PCA_groups.png"))
 **Forebrain White Matter**
 
 ```{r}
-#| out-width: "100%"
+#| out-width: "130%"
 #| out-height: "auto"
 #| fig-align: center
 knitr::include_graphics(here("results/07_rnaseq_fwm_PCA_groups.png"))
@@ -258,7 +258,7 @@ Same for sex.
 **Hippocampus**
 
 ```{r}
-#| out-width: "100%"
+#| out-width: "110%"
 #| out-height: "auto"
 knitr::include_graphics(here("results/08_rnaseq_hip_volcano.png"))
 ```
@@ -270,7 +270,7 @@ knitr::include_graphics(here("results/08_rnaseq_hip_volcano.png"))
 **Frontal White Matter**
 
 ```{r}
-#| out-width: "100%"
+#| out-width: "110%"
 #| out-height: "auto"
 knitr::include_graphics(here("results/08_rnaseq_fwm_volcano.png"))
 ```
@@ -279,7 +279,7 @@ knitr::include_graphics(here("results/08_rnaseq_fwm_volcano.png"))
 
 :::
 
-- Four significant genes in FWM in AD vs. noAD among donors without TBI.
+Four significant genes in FWM in AD vs. noAD among donors without TBI.
 
 
 ## Discussion {.smaller background-image="backgrounds/bg1.png"}
@@ -298,7 +298,7 @@ knitr::include_graphics(here("results/08_rnaseq_fwm_volcano.png"))
 
 
 
-# Aditional slides {.smaller background-image="backgrounds/bg1.png"}
+# Aditional slides
 
 
 ## Donor demographics

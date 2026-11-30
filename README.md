@@ -15,7 +15,8 @@ The results of the analysis were unsatisfactory. This was partly due to the subd
 
 Further efforts should give more weight to these genes. They could be characterised in the lab, or tested for significant differences in other cohorts to validate these results.
 
-The presentation summarising the analysis can be found following this link:
+The presentation summarising the analysis can be found following this link: https://rforbiodatascience26.github.io/group_28_project/doc/presentation_.html
+
 
 # AI Usage Declaration
 
