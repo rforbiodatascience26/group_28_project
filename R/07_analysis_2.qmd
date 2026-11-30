@@ -241,6 +241,10 @@ There is no clear natural cutoff in either histogram, but we could choose the 0.
 
 ## RNA-Seq data - exploratory analysis (PCA)
 
+## 
+
+### Hippocampus
+
 Creating a subset using Hippocampus for testing.
 
 ```{r}
@@ -330,8 +334,7 @@ ggsave(
   plot = plot_rnaseq_pca_hip,
   filename = "07_rnaseq_hip_PCA_groups.png",
   path = results_dir,
-  width = 8, height = 4, dpi = 300,
-  bg = "white"
+  width = 8, height = 4, dpi = 300
 )
 ```
 
@@ -374,8 +377,6 @@ plot_rnaseq_pca_hip_sex
 ```
 
 ```{r}
-#| eval: false
-
 ggsave(
   plot = plot_rnaseq_pca_hip_sex,
   filename = "07_rnaseq_hip_PCA_sex.png",
@@ -418,8 +419,6 @@ plot_rnaseq_pca_hip_expvar
 ```
 
 ```{r}
-#| eval: false
-
 ggsave(
   plot = plot_rnaseq_pca_hip_expvar,
   filename = "07_rnaseq_hip_PCA_expvar.png",
@@ -513,8 +512,7 @@ ggsave(
   plot = plot_rnaseq_pca_fwm_groups,
   filename = "07_rnaseq_fwm_PCA_groups.png",
   path = results_dir,
-  width = 8, height = 4, dpi = 300,
-  bg = "white"
+  width = 8, height = 4, dpi = 300
 )
 ```
 
@@ -557,8 +555,6 @@ plot_rnaseq_pca_fwm_sex
 ```
 
 ```{r}
-#| eval: false
-
 ggsave(
   plot = plot_rnaseq_pca_fwm_sex,
   filename = "07_rnaseq_fwm_PCA_sex.png",
@@ -601,8 +597,6 @@ plot_rnaseq_pca_fwm_expvar
 ```
 
 ```{r}
-#| eval: false
-
 ggsave(
   plot = plot_rnaseq_pca_fwm_expvar,
   filename = "07_rnaseq_fwm_PCA_expvar.png",
