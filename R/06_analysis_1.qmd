@@ -9,6 +9,7 @@ format: html
 #| message: false
 library("here")
 library("tidyverse")
+# library(purrr) # already loaded by tidyverse
 library("broom")
 library("ggpubr")
 ```
@@ -80,8 +81,6 @@ ggsave(
 )
 ```
 
-In the figure above, each violin shows the age distribution of the donors in one of the 4 groups, with a boxplot (median, quartiles and whiskers) overlaid. Ages range from around 78 to 100 years, with a median of 92 in three of the groups and a slightly lower one (around 89) in no AD without TBI.
-
 ## 2) Sex Counts
 
 ### Bar plot of sex counts in the 4 groups
@@ -126,12 +125,6 @@ ggsave(
 )
 ```
 
-In the figure above, each group of bars shows the number of donors of each sex (F and M) in the 4 groups of this study: AD without TBI, AD with TBI, no AD without TBI and no AD with TBI. In total, the dataset contains 93 donors (40 women and 53 men), with 23 donors in AD without TBI, 19 in AD with TBI, 29 in no AD without TBI and 22 in no AD with TBI. The groups are therefore not perfectly balanced in size, and some sex-by-group combinations are very small (e.g., 6 women in no AD with TBI and 7 men in AD with TBI).
-
-The sex distribution also differs across groups. AD with TBI contains more women than men (12 vs 7), whereas no AD with TBI is mostly male (16 vs 6).
-
-It is important to note that the Allen Institute reports ages above 89 in 5-year bins, which we replaced by the midpoint of each bin (92, 97) and 100 for the 100+ category. Because many donors therefore share exactly the same age, the violins show peaks at these values and some medians sit right at the edge of a box. With roughly 20 donors per group, the shape of each density is also sensitive to a few individuals.
-
 ## 3) Protein Quantification
 
 ### Pivoting
@@ -142,8 +135,14 @@ This allows us to apply the same statistical analysis and plotting functions to 
 long_protein_df <- protein_df |>
   
   mutate(donor_id = as.character(donor_id)) |> 
+  # Transforming donor_id into a string to avoid selecting it with other numeric cols
+  
   select(-ends_with("ratio")) |> 
+  # Select all the absolute concentration meassures
+  
   rename_with(~str_remove(.x,pattern="_[pn]g_per_mg")) |> 
+  # Removing trailing _pg_per_mg or _ng_per_mg
+  
   pivot_longer(cols = where(is.numeric), 
                names_to = "protein", values_to = "concentration"
                )
@@ -182,28 +181,43 @@ long_protein_df |>
   filter(structure_acronym == "HIP") |> 
   
   nest(.by = protein) |> 
+  # creates a separate tibble for each protein.
   
   mutate(results = 
            map(.x = data, 
+               # for each protein tibble
                
                .f = \(df) 
+               # \(df) defines an anonymous function whose input, df, is the tibble
+               # corresponding to the protein currently being analysed.
+               
                pmap(.l = comps_df, 
+                    # for each comparison in comps_df
                     \(name, group1, group2) {
+                      
+                      #Perform the statistical test:
                       (df |>
                          filter(group_label %in% c(group1, group2)) |>
+                         # Only retain the observations belonging to 
+                         # the two groups being compared.
+                         
                          wilcox.test(concentration ~ group_label,
                                      data = _, exact = F) |> 
                          # test concentration changes between the two groups
                          
                          tidy() |> 
+                         # Converts the statistical test output into a nice tibble
                          
                          mutate(comp_name = name)
+                       # add a col to keep track of the comparison made 
                       )}
                     ) |>
                  list_rbind()
+               # concatenate all the comparison results from this protein into rows
                )
          ) |>
   select(protein, results) |> 
+  # we remove the data column.
   unnest(results) |> 
   mutate(p_adj = p.adjust(p.value, method = "BH"), .by = comp_name) 
   #Correct for multiple testing
@@ -261,10 +275,8 @@ long_protein_df |>
   labs(title = "Protein Concentrations in the Hippocampus", 
        caption = paste("AD = Alzheimer's Disease",
                        "TBI = Traumatic Brain Injury",
-                       "p-values have been computed via wilcoxon test (approx) 
-and corrected for multiple protein testing within group comparison",
-                       "Note: outliers have been removed for visualisation 
-purposes",
+                       "p-values have been computed via wilcoxon test (approx) and corrected for multiple protein testing within group comparison",
+                       "Note: outliers have been removed for visualisation purposes",
                        sep = "\n")
        ) +
   theme_bw() +
@@ -302,20 +314,29 @@ p_vals_fwm <-
 long_protein_df |>
   filter(structure_acronym == "FWM") |>
   nest(.by = protein) |>
+  # a nested df with a col protein and a col data containing the dfs/tibbles
   mutate(results = 
            map(.x = data,
+               # for each protein tibble
                .f = \(df) 
                pmap(.l = comps_df,
+                    # for each row in comps_df
                     \(name, group1, group2) {
                       (df |>
                          filter(group_label %in% c(group1, group2)) |>
+                         # Only retain the pairs for comparison
                          wilcox.test(concentration ~ group_label,
                                      data = _, exact = F) |>
+                         # test concentration changes between the two groups
                          tidy() |>
+                         # tidy tibble with broom
                          mutate(comp_name = name)
+                         # add a col to keep track of the comparison made 
                       )}
                     ) |>
                  list_rbind()
+                 # concatenate all the comparison results from 
+                 # this protein into rows
                )
          ) |>
   select(protein, results) |>
@@ -339,8 +360,8 @@ p_vals_fwm |>
 pos <-  long_protein_df |>
   filter(structure_acronym == "FWM") |>
   drop_na(concentration) |>
-  summarise(start_pos = quantile(concentration, p = 0.9), 
-            span = IQR(concentration), 
+  summarise(start_pos = quantile(concentration, p = 0.9), # slightly higher than Q3
+            span = IQR(concentration), # the interquartile range to gauge the y-axis scale
             .by = protein)
 
 # Prepare the annotations
@@ -374,10 +395,8 @@ long_protein_df |>
   labs(title = "Protein Concentrations in the Frontal White Matter", 
        caption = paste("AD = Alzheimer's Disease",
                        "TBI = Traumatic Brain Injury",
-                       "p-values have been computed via wilcoxon test (approx) 
-and corrected for multiple protein testing within group comparison",
-                       "Note: outliers have been removed for visualisation 
-purposes",
+                       "p-values have been computed via wilcoxon test (approx) and corrected for multiple protein testing within group comparison",
+                       "Note: outliers have been removed for visualisation purposes",
                        sep = "\n")
        ) +
   theme_bw() +
@@ -414,6 +433,7 @@ Box plots of ratios of typical AD biomarkers. The data is stratified by group.
 ```{r}
 long_protein_ratios_df <- protein_df |>
   mutate(donor_id = as.character(donor_id)) |>
+  # Transforming donor_id into a string to avoid selecting it with other numeric cols
   select(-matches("_[pn]g_per_mg$")) |>
   pivot_longer(cols = where(is.numeric), 
                names_to = "protein", values_to = "ratios"
@@ -467,6 +487,7 @@ long_protein_ratios_df |>
   geom_boxplot(outliers = T) +
   scale_fill_manual(values = color_vector) +
   facet_wrap(~ protein, nrow = 4, scales = "free_y") +
+  #stat_pvalue_manual(p_vals_hip_pos, label = "label", tip.length = 0.01, inherit.aes = FALSE) +
   labs(title = "Protein Concentration Ratios in the Hippocampus", 
        caption = paste("AD = Alzheimer's Disease",
                        "TBI = Traumatic Brain Injury",
@@ -491,11 +512,11 @@ ggsave(
 )
 ```
 
-The figure shows the ratios of A$\beta$42 over A$\beta$40 and phosphorylated tau over total tau (pTau/tau), both associated with Alzheimer's disease pathology. Abnormal tau phosphorylation is associated with the formation of neurofibrillary tangles, while A$\beta$42 is particularly prone to aggregation and amyloid plaque formation.
+The figure shows the ratios of A\$\beta$42 over A$\beta$40 and phosphorylated tau over total tau (pTau/tau), both associated with Alzheimer's disease pathology. Abnormal tau phosphorylation is associated with the formation of neurofibrillary tangles, while A$\beta\$42 is particularly prone to aggregation and amyloid plaque formation.
 
 The measurements come from the hippocampus, one of the first brain regions to undergo neurodegeneration in AD.
 
-As expected, AD samples tend to present higher values for both ratios. However, no statistically significant differences were found for the A$\beta$42/A$\beta$40 ratio.
+As expected, AD samples tend to present higher values for both ratios. However, no statistically significant differences were found for the A\$\beta$42/A$\beta\$40 ratio.
 
 Regarding the pTau/tau ratio, a significant difference was found between AD and non-AD individuals with TBI (adjusted p-value = 0.0052). Interestingly, within the AD groups, individuals with TBI also presented higher ratios than those without TBI, although this difference did not remain significant after multiple-testing correction (p-value = 0.0275, adjusted p-value = 0.0551).
 

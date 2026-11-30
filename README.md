@@ -2,7 +2,7 @@
 
 **Project Contributors**
 
-[s263475 - Michele Spanu](https://github.com/Michele-Spanu), s - Pilar Goni, [s2635614 - Roque Lizasoain Vallejo](https://github.com/rklv11), s - Teodora
+[s263475 - Michele Spanu](https://github.com/Michele-Spanu), s - Pilar Goni, s - Roque, s - Teodora
 
 # Aging Brain: Alzheimer's Disease Transcriptomics
 
@@ -16,7 +16,3 @@ The results of the analysis were unsatisfactory. This was partly due to the subd
 Further efforts should give more weight to these genes. They could be characterised in the lab, or tested for significant differences in other cohorts to validate these results.
 
 The presentation summarising the analysis can be found following this link:
-
-# AI Usage Declaration
-
-LLMs (AI) served as thought partners throughout the project, offering input on selecting thresholds and colour schemes, identifying more efficient alternatives for computationally expensive steps, and giving feedback on our coding approaches. At every stage, the team critically assessed and fully understood each output prior to incorporation. The models used were Claude Sonnet 5.5, ChatGPT 6.2, and Gemini.
