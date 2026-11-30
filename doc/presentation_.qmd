@@ -1,41 +1,346 @@
 ---
 title: "Aging Brain: Alzheimer's Disease Transcriptomics"
-author: "Michele Spanu (s263475), Pilar Goni (s26), Roque (s26), Teodora (s26)"
-format: revealjs
-editor: visual
+author: "Michele Spanu (s263475), Pilar Goni (s263489), Roque (s263514), Teodora (s26)"
+format:
+  revealjs:
+    theme: simple
+    font-size: 28px
+    footer: "R for Bio Data Science -- Aging Brain: Alzheimer's Disease Transcriptomics"
+    slide-number: true
+    transition: fade
+    embed-resources: true
+    tittle-slide-sttributes:
+      data-background-image: "backgrounds/bg1.png"
+execute:
+  echo: false
+  warning: false
+  message: false
 ---
 
-# Introduction
+```{r}
+library(here)
+```
 
-## Alzheimer's Disease (AD)
+## Introduction {.smaller background-image="backgrounds/bg1.png"}
 
-- Alzheimer's Disease (AD) is a progressive neurodegenerative disorder whose molecular mechanisms are still not fully understood.
+**Background**
 
-- Transcriptional changes in the affected brain regions may shed new light on them.
+- AD: progressive neurodegeneration with incompletely understood molecular mechanisms.
+- TBI with loss of consciousness (LOC): potential risk factor for dementia.
+- Relationship between TBI and transcriptional changes in AD remains unclear.
 
-- Traumatic Brain Injury (TBI) with Loss of Consciousness (LOC) has also been proposed as a risk factor for dementia, but unclear how it relates to gene expression changes in AD
+**Aim**
 
-- Aim: explore transcriptional differences between patients clinically diagnosed with AD and patients with no dementia (NoAD) in two brain regions. Namely, the Hippocampus (HIP) and the Frontal White Matter (FWM). We also took into account the presence of reported TBI with LOC
+Explore gene expression differences between AD and non-demented donors, considering TBI history, in:
 
-# Materials
+- Hippocampus (HIP).
+- Frontal white matter (FWM).
 
-The Aging Brain dataset offers a way to explore these questions. It contains transcriptomic and protein data from post-mortem brain samples of patients with and without dementia, together with clinical metadata such as age, sex, and reported TBI history.
 
-## Quarto
 
-Quarto enables you to weave together content and executable code into a finished presentation. To learn more about Quarto presentations see <https://quarto.org/docs/presentations/>.
 
-## Bullets
 
-When you click the **Render** button a document will be generated that includes:
+## Materials {.smaller background-image="backgrounds/bg1.png"}
 
-- Content authored with markdown
-- Output from executable code
+Allen Brain Atlas – Aging, Dementia and TBI Study
 
-## Code
+107 donors · 377 postmortem tissue samples · 2 selected brain regions (HIP and FWM).
 
-When you click the **Render** button a presentation will be generated that includes both content and the output of embedded code. You can embed code like this:
+::: {.columns}
+
+::: {.column width="50%"}
+
+**Donor metadata**
+
+- Age at death and sex.
+- Clinical AD diagnosis.
+- History of TBI with LOC.
+
+**RNA-Seq data**
+
+- Gene expression in FPKM.
+- Normalized for batch effects and RNA integrity (RIN).
+
+:::
+
+::: {.column width="50%"}
+
+**Protein data**
+
+- Luminex multiplex immunoassays.
+- Neurodegeneration markers, inflammatory cytokines and growth factors.
+- AD-associated biomarker ratios:
+  - pTau/Tau
+  - Aβ42/Aβ40
+
+:::
+
+:::
+
+
+## Methods – Data preparation {.smaller background-image="backgrounds/bg1.png"}
+
+**Data cleaning**
+
+- Selection of AD and noAD donors in HIP and FWM.
+- Protein data: removal of rows and columns with >40% missing values.
+- RNA-Seq: filtering by mean (>0.1 FPKM) and variance (>0.02).
+- Expression transformation: $\log_2(x+1)$.
+
+**Data augmentation**
+
+- Integration of metadata, protein and RNA-Seq data.
+- Classification into four experimental groups:
+
+| | No TBI | TBI with LOC |
+|---|---|---|
+| AD | AD_noTBI | AD_TBI |
+| noAD | noAD_noTBI | noAD_TBI |
+
+
+## Methods – Metadata and protein analysis {.smaller background-image="backgrounds/bg1.png"}
+
+**Donor metadata**
+
+- Age and sex distributions (violin plots and bar plots).
+
+**Protein analysis**
+
+- Protein concentrations and biomarker ratios.
+- Wilcoxon rank-sum tests across four pairwise comparisons:
+
+| Effect | Comparisons |
+|---|---|
+| TBI | Within AD and within noAD |
+| AD | Within TBI and within noTBI |
+
+- Benjamini–Hochberg correction ($p_{adj}<0.05$).
+- Visualisation: boxplots.
+
+
+## Methods – RNA-Seq analysis {.smaller background-image="backgrounds/bg1.png"}
+
+**Exploratory analysis**
+
+- Gene expression and variance distributions.
+- PCA in HIP to explore clustering by AD, TBI and sex.
+
+**Differential expression analysis**
+
+- Four pairwise comparisons, independently for HIP and FWM.
+- Gene-wise linear regression, accounting for sex:
+
+$$
+\log_2(\mathrm{FPKM}+1)=
+\beta_0+\beta_1\mathrm{Group}+\beta_2\mathrm{Sex}+\varepsilon
+$$
+
+- Benjamini–Hochberg correction ($p_{adj}<0.05$).
+- Visualisation: volcano plots.
+
+
+
+
+## Results - Protein concentrations{.smaller background-image="backgrounds/bg1.png"}
+
+::: {.columns}
+
+::: {.column width="50%"}
+
+**Hippocampus**
 
 ```{r}
-1 + 1
+#| out-width: "100%"
+#| out-height: "auto"
+#| fig-align: center
+knitr::include_graphics(here("results/06_prot_concentr_hip_boxplot.png"))
 ```
+
+Significant differences in phosphorylated tau between AD and noAD donors with TBI after correction.
+
+:::
+
+::: {.column width="50%"}
+
+**Frontal White Matter**
+
+```{r}
+#| out-width: "100%"
+#| out-height: "auto"
+#| fig-align: center
+knitr::include_graphics(here("results/06_prot_concentr_fwm_boxplot.png"))
+```
+
+No significant differences after multiple-testing correction.
+
+:::
+
+:::
+
+
+## Results - Protein ratios {.smaller background-image="backgrounds/bg1.png"}
+
+::: {.columns}
+
+::: {.column width="50%"}
+
+**Hippocampus**
+
+```{r}
+#| out-width: "100%"
+#| out-height: "auto"
+#| fig-align: center
+knitr::include_graphics(here("results/06_prot_ratios_hip_boxplot.png"))
+```
+
+- Higher pTau/Tau in AD compared with noAD among donors with TBI (adjusted p = 0.0052).
+
+:::
+
+::: {.column width="50%"}
+
+**Frontal White Matter**
+
+```{r}
+#| out-width: "100%"
+#| out-height: "auto"
+#| fig-align: center
+knitr::include_graphics(here("results/06_prot_ratios_fwm_boxplot.png"))
+```
+
+- No significant differences for either ratio.
+
+:::
+
+:::
+
+## Results - Principal Component Analysis (PCA) {.smaller background-image="backgrounds/bg1.png"}
+
+::: {.columns}
+
+::: {.column width="50%"}
+
+**Hippocampus**
+
+```{r}
+#| out-width: "100%"
+#| out-height: "auto"
+#| fig-align: center
+knitr::include_graphics(here("results/07_rnaseq_hip_PCA_groups.png"))
+```
+
+:::
+
+::: {.column width="50%"}
+
+**Forebrain White Matter**
+
+```{r}
+#| out-width: "100%"
+#| out-height: "auto"
+#| fig-align: center
+knitr::include_graphics(here("results/07_rnaseq_fwm_PCA_groups.png"))
+```
+
+:::
+
+:::
+
+No clear separation of the four clinical groups along the leading principal components. 
+Same for sex.
+
+## Results - Differential expression {.smaller background-image="backgrounds/bg1.png"}
+
+::: {.columns}
+
+::: {.column width="50%"}
+
+**Hippocampus**
+
+```{r}
+#| out-width: "100%"
+#| out-height: "auto"
+knitr::include_graphics(here("results/08_rnaseq_hip_volcano.png"))
+```
+
+:::
+
+::: {.column width="50%"}
+
+**Frontal White Matter**
+
+```{r}
+#| out-width: "100%"
+#| out-height: "auto"
+knitr::include_graphics(here("results/08_rnaseq_fwm_volcano.png"))
+```
+
+:::
+
+:::
+
+- Four significant genes in FWM in AD vs. noAD among donors without TBI.
+
+
+## Discussion {.smaller background-image="backgrounds/bg1.png"}
+
+**Main findings**
+
+- Limited evidence of differential protein concentrations.
+- Higher hippocampal pTau/Tau in AD among donors with TBI.
+- Four differentially expressed genes in FWM (AD vs. noAD without TBI): two upregulated and two downregulated, all uncharacterised.
+
+**Limitations**
+
+- Limited statistical power: small, unequal groups and multiple testing.
+- Potential confounding factors beyond sex.
+- No formal assessment of regional differences or AD × TBI interactions.
+
+
+
+# Aditional slides {.smaller background-image="backgrounds/bg1.png"}
+
+
+## Donor demographics
+
+::: {.columns}
+::: {.column width="50%"}
+```{r}
+#| out-width: "100%"
+knitr::include_graphics(here("results/06_age_distribution_violin.png"))
+```
+:::
+::: {.column width="50%"}
+```{r}
+#| out-width: "100%"
+knitr::include_graphics(here("results/06_sex_distribution_barplot.png"))
+```
+:::
+:::
+
+93 donors after filtering; unequal group sizes and sex distributions.
+
+
+
+## Threshold selection – Mean expression
+
+```{r}
+#| out-width: "85%"
+#| out-height: "auto"
+#| fig-align: center
+knitr::include_graphics(here("results/07_threshold_selection_histograms.png"))
+```
+
+- Genes with mean expression ≤ 0.1 FPKM were filtered out.
+
+## Threshold selection – Variance
+
+```{r}
+#| out-width: "85%"
+#| out-height: "auto"
+#| fig-align: center
+knitr::include_graphics(here("results/07_variance_selection_histograms.png"))
+```
+
+- Genes with variance ≤ 0.02 were filtered out.
+
