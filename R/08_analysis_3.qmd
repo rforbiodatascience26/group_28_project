@@ -164,6 +164,8 @@ make_volcano_plot <- function(results_df, group1, group2) {
 We transform the dataset into long format, keeping the four metadata columns and converting all gene columns into two new columns
 
 ```{r}
+#| eval: false
+
 long_rnaseq_df_hip <- rnaseq_df_hip |>
   pivot_longer(
     cols = -c(donor_id, group_label, sex),
