@@ -280,7 +280,6 @@ hip_pca_pairs |>
   theme_minimal_grid(12) 
 ### Inspect significant values for HIP
 
-```{r}
 significant_genes <- gene_results |>
   filter(p_adj < 0.05) |>
   arrange(p_adj)
