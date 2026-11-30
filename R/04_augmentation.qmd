@@ -26,8 +26,10 @@ donor_df <- read_csv(str_c(data_dir,"/03_donor_metadata_clean.csv"))
 
 protein_df <- read_csv(str_c(data_dir,"/03_protein_data_clean.csv"))
 
-rnaseq_df_hip <- read_csv(str_c(data_dir,"/03_rnaseq_data_hip_clean.csv.gz"), lazy=TRUE)
-rnaseq_df_fwm <- read_csv(str_c(data_dir,"/03_rnaseq_data_fwm_clean.csv.gz"), lazy=TRUE)
+rnaseq_df_hip <- read_csv(str_c(data_dir,"/03_rnaseq_data_hip_clean.csv.gz"), 
+                          lazy=TRUE)
+rnaseq_df_fwm <- read_csv(str_c(data_dir,"/03_rnaseq_data_fwm_clean.csv.gz"), 
+                          lazy=TRUE)
 ```
 
 ## Group label Augmentation

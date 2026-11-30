@@ -48,8 +48,7 @@ donor_df <- donor_df |>
                    ~ str_split(.x, "[-+]",simplify = T) |>
                      # we look for ranges (-) or + (when more than 100y)
                      # and split into the two numbers
-                     as.numeric() |> 
-                     # we convert all values into numbers
+                     as.numeric() |>
                      mean(na.rm = T) |> 
                      # we take the mean. if there is only one val,
                      # or the other is NA (100+) => the single val is returned
@@ -170,9 +169,7 @@ rnaseq_df <- rnaseq_df |>
   
   rename(gene_id = 1) |> 
   # Renames the first column to gene_id, regardless of its original name.
-  
   column_to_rownames(var = "gene_id") |> 
-  # we indicate that this is the header
   
   t() |>  
   # we use to transpose because the data is too big for the pivot functions
