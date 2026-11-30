@@ -3,3 +3,31 @@ title: "00_all"
 format: html
 ---
 
+### Library loading 
+
+```{r}
+#| message: false
+library("here")
+library("tidyverse")
+library("quarto")
+```
+
+### Script paths
+
+```{r}
+scripts_dir <- here("R")
+```
+
+### Run full pipeline
+
+```{r}
+# Render each script in order 
+quarto_render(here("R/01_load.qmd"))
+quarto_render(here("R/02_explore.qmd"))
+quarto_render(here("R/03_clean.qmd"))
+quarto_render(here("R/04_augmentation.qmd"))
+quarto_render(here("R/05_describe.qmd"))
+quarto_render(here("R/06_analysis_1.qmd"))
+quarto_render(here("R/07_analysis_2.qmd"))
+quarto_render(here("R/08_analysis_3.qmd"))
+```
