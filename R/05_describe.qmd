@@ -33,14 +33,33 @@ After cleaning and filtering in 03_clean, the three final datasets have the foll
 ```{r}
 # Summary table comparing total rows, columns, and unique donors across all four datasets
 tibble(
-  dataset = c("Donor metadata", "Protein data", "RNA-seq data (HIP)", "RNA-seq data (FWM)"),
-  total_rows = c(nrow(donor_df), nrow(protein_df), nrow(rnaseq_df_hip), nrow(rnaseq_df_fwm)),
-  total_cols = c(ncol(donor_df), ncol(protein_df), ncol(rnaseq_df_hip), ncol(rnaseq_df_fwm)),
+  dataset = c("Donor metadata",
+              "Protein data",
+              "RNA-seq data (HIP)", 
+              "RNA-seq data (FWM)"),
+  total_rows = c(nrow(donor_df), 
+                 nrow(protein_df), 
+                 nrow(rnaseq_df_hip), 
+                 nrow(rnaseq_df_fwm)
+                 ),
+  total_cols = c(ncol(donor_df), 
+                 ncol(protein_df), 
+                 ncol(rnaseq_df_hip), 
+                 ncol(rnaseq_df_fwm)
+                 ),
   unique_donors = c(
-    donor_df |> pull(donor_id) |> n_distinct(),
-    protein_df |> pull(donor_id) |> n_distinct(),
-    rnaseq_df_hip |> pull(donor_id) |> n_distinct(),
-    rnaseq_df_fwm |> pull(donor_id) |> n_distinct()
+    donor_df |> 
+      pull(donor_id) |> 
+      n_distinct(),
+    protein_df |> 
+      pull(donor_id) |> 
+      n_distinct(),
+    rnaseq_df_hip |> 
+      pull(donor_id) |> 
+      n_distinct(),
+    rnaseq_df_fwm |> 
+      pull(donor_id) |> 
+      n_distinct()
   )
 )
 ```
@@ -51,7 +70,9 @@ a\) Donor metadata
 # Count total donors per study group
 donor_counts <- donor_df |>
   count(group_label, name = "number_donors") |>
-  mutate(percentage_donors = round(100 * number_donors / sum(number_donors), 1))
+  mutate(percentage_donors = round(100 * number_donors / sum(number_donors), 
+                                   1)
+         )
   # calculate percentage
 
 # Final row with total count across all groups
@@ -78,7 +99,8 @@ donor_df |>
     number_male = sum(sex == "M", na.rm = TRUE),
     mean_age = round(mean(age, na.rm = TRUE), 1),
     median_edu_yrs = median(education_years, na.rm = TRUE),
-    percentage_apoe4_pos = round(100 * mean(apo_e4_allele == "Y", na.rm = TRUE),
+    percentage_apoe4_pos = round(100 * mean(apo_e4_allele == "Y", 
+                                            na.rm = TRUE),
                                  1),
     median_braak = median(braak, na.rm = TRUE),
     median_cerad = median(cerad, na.rm = TRUE),
@@ -145,15 +167,19 @@ c\) RNA-seq data
 ```{r}
 # Combine sample metadata from HIP and FWM to count samples by group and brain region
 rnaseq_counts <- bind_rows(
-  rnaseq_df_hip |> select(donor_id, group_label) |> mutate(structure_acronym = "HIP"),
-  rnaseq_df_fwm |> select(donor_id, group_label) |> mutate(structure_acronym = "FWM")
-) |>
+  rnaseq_df_hip |> 
+    select(donor_id, group_label) |> 
+    mutate(structure_acronym = "HIP"),
+  rnaseq_df_fwm |> 
+    select(donor_id, group_label) |> 
+    mutate(structure_acronym = "FWM")
+  ) |>
   count(group_label, structure_acronym) |>
   pivot_wider(
     names_from = structure_acronym,
     values_from = n,
     values_fill = 0
-  ) |>
+    ) |>
   mutate(total = FWM + HIP)
 
 # Add a final row showing total samples for FWM, HIP, and overall
@@ -175,7 +201,7 @@ tibble(
   region = c("HIP", "FWM"),
   total_samples = c(nrow(rnaseq_df_hip), nrow(rnaseq_df_fwm)),
   total_cols = c(ncol(rnaseq_df_hip), ncol(rnaseq_df_fwm)),
-  n_genes = c(ncol(rnaseq_df_hip) - 3, ncol(rnaseq_df_fwm) - 3), # excluding donor_id, group_label, sex
+  n_genes = c(ncol(rnaseq_df_hip) - 3, ncol(rnaseq_df_fwm) - 3),
   total_na = c(sum(is.na(rnaseq_df_hip)), sum(is.na(rnaseq_df_fwm)))
 )
 ```
